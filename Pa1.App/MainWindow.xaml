@@ -670,10 +670,10 @@
               <Rectangle Width="1" Fill="{DynamicResource LineBrush}" Margin="16,4,16,4"/>
             </StackPanel>
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-              <!-- 设备名（如 MOONRIVER 3）长短不一：超宽用省略号裁掉，不挤掉箭头 -->
+              <!-- 设备名可能很长：DSD 下拉去掉 "DSD · " 前缀后把省下的宽度让给它 -->
               <ComboBox x:Name="DevCombo" SelectionChanged="DevCombo_SelectionChanged"
-                        Style="{StaticResource DevCombo}" Width="106" ToolTip="输出设备"/>
-              <ComboBox x:Name="DsdCombo" Style="{StaticResource DevCombo}" Width="108" Margin="8,0,0,0"
+                        Style="{StaticResource DevCombo}" Width="130" ToolTip="输出设备"/>
+              <ComboBox x:Name="DsdCombo" Style="{StaticResource DevCombo}" Width="84" Margin="8,0,0,0"
                         HorizontalContentAlignment="Center" VerticalAlignment="Center"
                         SelectionChanged="DsdCombo_SelectionChanged"
                         ToolTip="DSD 输出模式：DoP / Native 位流 / PCM 软解"/>

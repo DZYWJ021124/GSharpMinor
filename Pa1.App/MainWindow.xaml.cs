@@ -595,7 +595,9 @@ namespace Pa1.App
         static readonly string[] RangeLabels = { "Range · -60dB", "Range · -72dB", "Range · -96dB" };
         static readonly string[] NormLabels = { "NORM · OFF", "NORM · ON" };
         static readonly string[] FpsLabels = { "FPS · 30", "FPS · 60", "FPS · 90", "FPS · 120", "FPS · MAX" };
-        static readonly string[] DsdLabels = { "DSD · DoP", "DSD · Native", "DSD · PCM" };
+        /* DSD 下拉去掉 "DSD · " 前缀：省下的宽度让给左侧的设备名（设备名可能很长）。
+           完整含义放在控件 ToolTip 里。 */
+        static readonly string[] DsdLabels = { "DoP", "Native", "PCM" };
         static readonly string[] DsdIds = { "dop", "native", "pcm" };
         bool _syncingCombos;
 
