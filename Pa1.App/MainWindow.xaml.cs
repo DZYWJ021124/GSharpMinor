@@ -1985,42 +1985,70 @@ namespace Pa1.App
             SetVolume(e.NewValue);
         }
 
-        /* 面板滑杆：按下即定位，按住可继续拖动跟随。
-           只在按下/拖动/松开这三步里接管，滚轮与方向键完全不碰（方向键要求控件有焦点，
-           所以我们按下时顺手 Focus()）。点在 Thumb 上则交给 WPF 原生拖拽。 */
+        /* 面板里的音量拖动：事件挂在面板 Border 上（滑杆模板里的 RepeatButton 会把
+           轨道上的按下吃掉，挂在 Slider 上收不到），坐标一律换算到滑杆。
+           按下即定位，按住继续跟随，松开结束；滚轮/方向键不受影响。 */
         bool _volScrubbing;
 
-        void SetVolumeFromSliderX(Slider sl, double x)
+        void SetVolumeFromSliderX(double x)
         {
+            var sl = VolPopSlider;
             if (sl == null || sl.ActualWidth <= 0) return;
             SetVolume(100.0 * Math.Max(0, Math.Min(1, x / sl.ActualWidth)));
         }
 
-        void VolPopSlider_PreviewMouseDown(object s, MouseButtonEventArgs e)
+        void VolPanel_PreviewMouseDown(object s, MouseButtonEventArgs e)
         {
-            var sl = s as Slider;
+            var sl = VolPopSlider;
             if (sl == null || sl.ActualWidth <= 0) return;
-            if (e.OriginalSource is System.Windows.Controls.Primitives.Thumb) return;
-            sl.Focus();
+            var p = e.GetPosition(sl);
+            if (p.Y < -8 || p.Y > sl.ActualHeight + 8) return;   /* 只接管滑杆那一行 */
             _volScrubbing = true;
-            sl.CaptureMouse();
-            SetVolumeFromSliderX(sl, e.GetPosition(sl).X);
+            var el = s as UIElement;
+            if (el != null) el.CaptureMouse();
+            sl.Focus();                     /* 让方向键也能调（SmallChange=2） */
+            SetVolumeFromSliderX(p.X);
             e.Handled = true;
         }
 
-        void VolPopSlider_PreviewMouseMove(object s, MouseEventArgs e)
+        void VolPanel_PreviewMouseMove(object s, MouseEventArgs e)
         {
-            if (!_volScrubbing) return;
-            SetVolumeFromSliderX(s as Slider, e.GetPosition((IInputElement)s).X);
+            if (!_volScrubbing || VolPopSlider == null) return;
+            SetVolumeFromSliderX(e.GetPosition(VolPopSlider).X);
             e.Handled = true;
         }
 
-        void VolPopSlider_PreviewMouseUp(object s, MouseButtonEventArgs e)
+        void VolPanel_PreviewMouseUp(object s, MouseButtonEventArgs e)
         {
             if (!_volScrubbing) return;
             _volScrubbing = false;
             var el = s as UIElement;
             if (el != null) el.ReleaseMouseCapture();
+            e.Handled = true;
+        }
+
+        /* 面板打开时的键盘：上下左右都能调（WPF Slider 默认只认左右），PgUp/PgDn 大步，Esc 收起 */
+        static bool VolKey(Key k, out double delta)
+        {
+            delta = 0;
+            switch (k)
+            {
+                case Key.Up: delta = 2; return true;
+                case Key.Right: delta = 2; return true;
+                case Key.Down: delta = -2; return true;
+                case Key.Left: delta = -2; return true;
+                case Key.PageUp: delta = 10; return true;
+                case Key.PageDown: delta = -10; return true;
+            }
+            return false;
+        }
+
+        void VolPanel_PreviewKeyDown(object s, KeyEventArgs e)
+        {
+            if (e.Key == Key.Escape) { CloseVolPop(); e.Handled = true; return; }
+            double d;
+            if (!VolKey(e.Key == Key.System ? e.SystemKey : e.Key, out d)) return;
+            SetVolume(_vol + d);
             e.Handled = true;
         }
 
@@ -2068,6 +2096,15 @@ namespace Pa1.App
         bool HandleKey(KeyEventArgs e)
         {
             Key k = e.Key == Key.System ? e.SystemKey : e.Key;
+
+            /* 音量面板打开时，方向键归它（焦点在主窗口也能调；面板内另有自己的 PreviewKeyDown） */
+            if (VolPop != null && VolPop.IsOpen)
+            {
+                if (k == Key.Escape) { CloseVolPop(); return true; }
+                double dv;
+                if (VolKey(k, out dv)) { SetVolume(_vol + dv); return true; }
+            }
+
             try
             {
                 File.AppendAllText(Path.Combine(Path.GetTempPath(), "gsharpminor-crash.log"),

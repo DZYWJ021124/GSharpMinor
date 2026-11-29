@@ -553,16 +553,17 @@
                  StaysOpen="True" AllowsTransparency="True" PopupAnimation="Fade">
             <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}"
                     BorderThickness="1" CornerRadius="4" Padding="12,10,12,8" Margin="0,6,0,0"
-                    MouseWheel="VolHost_MouseWheel">
+                    MouseWheel="VolHost_MouseWheel"
+                    PreviewMouseLeftButtonDown="VolPanel_PreviewMouseDown"
+                    PreviewMouseMove="VolPanel_PreviewMouseMove"
+                    PreviewMouseLeftButtonUp="VolPanel_PreviewMouseUp"
+                    PreviewKeyDown="VolPanel_PreviewKeyDown">
               <StackPanel>
                 <TextBlock Text="VOLUME" FontSize="9" FontWeight="Bold"
                            Foreground="{DynamicResource MutedBrush}"/>
                 <Slider x:Name="VolPopSlider" Width="168" Minimum="0" Maximum="100" Value="80"
                         Style="{StaticResource VolSlider}" Margin="0,8,0,0"
                         IsMoveToPointEnabled="True" LargeChange="10" SmallChange="2"
-                        PreviewMouseLeftButtonDown="VolPopSlider_PreviewMouseDown"
-                        PreviewMouseMove="VolPopSlider_PreviewMouseMove"
-                        PreviewMouseLeftButtonUp="VolPopSlider_PreviewMouseUp"
                         ValueChanged="VolPopSlider_ValueChanged"/>
                 <TextBlock x:Name="VolPopValue" Text="80%" FontSize="10" Margin="0,6,0,0" TextAlignment="Right"
                            Foreground="{DynamicResource PhosDimBrush}"/>
