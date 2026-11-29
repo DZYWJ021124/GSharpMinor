@@ -55,8 +55,11 @@
   <ItemGroup>
     <Resource Include="Assets\Fonts\NotoSansSC-Regular.ttf" />
     <Resource Include="Assets\Fonts\NotoSansSC-Bold.ttf" />
-    <Resource Include="Assets\Fonts\NotoSansSC-SemiBold.ttf" />   <!-- 只含 ASCII：顶部音量读数用的中间字重，65KB -->
     <Resource Include="Assets\Fonts\NOTICE-NotoSansSC.txt" />
+    <!-- 等宽数字：顶部音量读数 + 频谱刻度共用（Roboto Mono, SIL OFL 1.1，子集后各 ~15KB） -->
+    <Resource Include="Assets\Fonts\RobotoMono-Regular.ttf" />
+    <Resource Include="Assets\Fonts\RobotoMono-Bold.ttf" />
+    <Resource Include="Assets\Fonts\OFL-RobotoMono.txt" />
   </ItemGroup>
 
   <!-- 阅读面字体 Pa1 Serif SC：由 scripts/make_font.py 生成（wght 700 静态实例，

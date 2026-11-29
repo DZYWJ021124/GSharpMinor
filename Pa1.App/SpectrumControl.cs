@@ -271,7 +271,22 @@ namespace Pa1.App
         static SKTypeface _mono;
         static SKTypeface Mono()
         {
-            if (_mono == null) _mono = SKTypeface.FromFamilyName("Consolas") ?? SKTypeface.Default;
+            if (_mono == null)
+            {
+                /* 内嵌 Roboto Mono（SIL OFL 1.1）：Skia 直接吃资源流，和右上角刻度同款，
+                   换机器也不依赖系统装没装 Consolas */
+                try
+                {
+                    var uri = new Uri("Assets/Fonts/RobotoMono-Regular.ttf", UriKind.Relative);
+                    var res = System.Windows.Application.GetResourceStream(uri);
+                    if (res != null)
+                    {
+                        using (var st = res.Stream) _mono = SKTypeface.FromStream(st);
+                    }
+                }
+                catch { }
+                if (_mono == null) _mono = SKTypeface.FromFamilyName("Consolas") ?? SKTypeface.Default;
+            }
             return _mono;
         }
 
