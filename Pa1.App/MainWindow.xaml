@@ -656,31 +656,33 @@
             </Grid>
           </StackPanel>
 
-          <!-- 走带按钮 + 输出设备同排：把原来第三行的「输出设备」并上来，
-               卡片矮一截 → 频谱区可以更高（用户要的可视化面积）。 -->
-          <DockPanel Grid.Row="1" Margin="0,0,0,16" LastChildFill="False">
+          <!-- 走带 + 播放模式 + 输出设备同排。模式是播放控制，放在竖线左侧；
+               DSD 输出模式与设备一起放在右端。 -->
+          <DockPanel Grid.Row="1" Margin="0,0,0,14" LastChildFill="False">
             <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
-              <Button x:Name="BtnPrev" Content="|◀ Prev" Click="BtnPrev_Click" Style="{StaticResource TxtBtn}"/>
-              <Button x:Name="BtnPlay" Content="▶ Play" Click="BtnPlay_Click" Style="{StaticResource PlayBtn}" Margin="10,0,0,0"/>
-              <Button x:Name="BtnNext" Content="Next ▶|" Click="BtnNext_Click" Style="{StaticResource TxtBtn}" Margin="10,0,0,0"/>
-              <Button x:Name="BtnStop" Content="■ Stop" Click="BtnStop_Click" Style="{StaticResource TxtBtn}" Margin="10,0,0,0"/>
+              <Button x:Name="BtnPrev" Content="|◀ Prev" Click="BtnPrev_Click" Style="{StaticResource TxtBtn}" Padding="12,9"/>
+              <Button x:Name="BtnPlay" Content="▶ Play" Click="BtnPlay_Click" Style="{StaticResource PlayBtn}" Margin="10,0,0,0" Padding="20,9"/>
+              <Button x:Name="BtnNext" Content="Next ▶|" Click="BtnNext_Click" Style="{StaticResource TxtBtn}" Margin="10,0,0,0" Padding="12,9"/>
+              <Button x:Name="BtnStop" Content="■ Stop" Click="BtnStop_Click" Style="{StaticResource TxtBtn}" Margin="10,0,0,0" Padding="12,9"/>
+              <ComboBox x:Name="ModeCombo" Style="{StaticResource DevCombo}" Width="96" Margin="10,0,0,0"
+                        HorizontalContentAlignment="Center" VerticalAlignment="Center"
+                        SelectionChanged="ModeCombo_SelectionChanged" ToolTip="播放模式"/>
               <Rectangle Width="1" Fill="{DynamicResource LineBrush}" Margin="16,4,16,4"/>
-              <Button x:Name="BtnMode" Content="Order" Click="BtnMode_Click" Style="{StaticResource TxtBtn}"
-                      ToolTip="播放模式"/>
             </StackPanel>
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
               <!-- 设备名（如 MOONRIVER 3）长短不一：超宽用省略号裁掉，不挤掉箭头 -->
               <ComboBox x:Name="DevCombo" SelectionChanged="DevCombo_SelectionChanged"
-                        Style="{StaticResource DevCombo}" Width="138" ToolTip="输出设备"/>
-              <Button x:Name="BtnDsdOut" Content="DSD · DoP" Click="BtnDsdOut_Click"
-                      Style="{StaticResource TxtBtn}" Margin="8,0,0,0" Padding="10,9"
-                      ToolTip="DSD 输出模式：DoP / Native 位流 / PCM 软解（点击循环）"/>
+                        Style="{StaticResource DevCombo}" Width="106" ToolTip="输出设备"/>
+              <ComboBox x:Name="DsdCombo" Style="{StaticResource DevCombo}" Width="108" Margin="8,0,0,0"
+                        HorizontalContentAlignment="Center" VerticalAlignment="Center"
+                        SelectionChanged="DsdCombo_SelectionChanged"
+                        ToolTip="DSD 输出模式：DoP / Native 位流 / PCM 软解"/>
               <Button x:Name="BtnExclusive" Content="Exclusive · OFF" Click="BtnExclusive_Click"
-                      Style="{StaticResource TxtBtn}" Margin="8,0,0,0" Padding="12,9"/>
+                      Style="{StaticResource TxtBtn}" Margin="8,0,0,0" Padding="10,9"/>
             </StackPanel>
           </DockPanel>
 
-          <!-- 电平 / 音量 / 输出读数（原来塞输出设备的那一列让给了读数） -->
+          <!-- 电平 / 音量 / 输出读数：标签与控件同排（原来标签在上、控件在下，整行高度被滑条撑到 44px） -->
           <Grid Grid.Row="2">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="2*"/>
@@ -688,24 +690,32 @@
               <ColumnDefinition Width="3*"/>
             </Grid.ColumnDefinitions>
 
-            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,20,0">
+            <Grid Grid.Column="0" VerticalAlignment="Center" Margin="0,0,20,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
               <TextBlock Text="LEVEL" FontSize="9" Foreground="{DynamicResource MutedBrush}"
-                              FontWeight="Bold"/>
-              <Grid x:Name="MeterTrack" Height="8" Background="{DynamicResource TrackBgBrush}" Margin="0,7,0,0"
+                              FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,10,0"/>
+              <Grid x:Name="MeterTrack" Grid.Column="1" Height="8" Background="{DynamicResource TrackBgBrush}"
                     VerticalAlignment="Center">
                 <Rectangle x:Name="MeterFill" Width="0" RadiusX="4" RadiusY="4" Fill="{DynamicResource PhosBrush}"
                            HorizontalAlignment="Left"/>
               </Grid>
-            </StackPanel>
+            </Grid>
 
-            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,20,0">
+            <Grid Grid.Column="1" VerticalAlignment="Center" Margin="0,0,20,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
               <TextBlock Text="VOL" FontSize="9" Foreground="{DynamicResource MutedBrush}"
-                              FontWeight="Bold"/>
-              <Slider x:Name="VolSlider" Minimum="0" Maximum="100" Value="80" ValueChanged="Vol_ValueChanged"
-                      Style="{StaticResource VolSlider}" Margin="0,5,0,0" VerticalAlignment="Center"/>
-            </StackPanel>
+                              FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,10,0"/>
+              <Slider x:Name="VolSlider" Grid.Column="1" Minimum="0" Maximum="100" Value="80"
+                      ValueChanged="Vol_ValueChanged" Style="{StaticResource VolSlider}" VerticalAlignment="Center"/>
+            </Grid>
 
-            <!-- 输出读数（OUT · SHARED · DSD 方案 · 设备名）：原来在输出设备下方，现在并进这一行 -->
+            <!-- 输出读数：与上面两个控件同一条中线 -->
             <TextBlock x:Name="ChainReadout" Grid.Column="2" Text="OUT · SHARED · —" FontSize="9.5"
                             Foreground="{DynamicResource PhosDimBrush}" VerticalAlignment="Center"
                             TextTrimming="CharacterEllipsis"/>

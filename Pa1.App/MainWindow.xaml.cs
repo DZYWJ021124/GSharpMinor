@@ -595,6 +595,8 @@ namespace Pa1.App
         static readonly string[] RangeLabels = { "Range · -60dB", "Range · -72dB", "Range · -96dB" };
         static readonly string[] NormLabels = { "NORM · OFF", "NORM · ON" };
         static readonly string[] FpsLabels = { "FPS · 30", "FPS · 60", "FPS · 90", "FPS · 120", "FPS · MAX" };
+        static readonly string[] DsdLabels = { "DSD · DoP", "DSD · Native", "DSD · PCM" };
+        static readonly string[] DsdIds = { "dop", "native", "pcm" };
         bool _syncingCombos;
 
         void InitComboSources()
@@ -603,6 +605,11 @@ namespace Pa1.App
             RangeCombo.ItemsSource = RangeLabels;
             NormCombo.ItemsSource = NormLabels;
             FpsCombo.ItemsSource = FpsLabels;
+            DsdCombo.ItemsSource = DsdLabels;
+            /* 播放模式：直接用 PlayMode.All 的 Label（Order / Shuffle / Alb Order / Alb Shuf / Repeat 1） */
+            var modes = new string[PlayMode.All.Length];
+            for (int i = 0; i < modes.Length; i++) modes[i] = PlayMode.All[i].Label;
+            ModeCombo.ItemsSource = modes;
             SyncRangeNormFps();
         }
 
@@ -617,6 +624,16 @@ namespace Pa1.App
                 NormCombo.SelectedIndex = (_eng != null && _eng.NormOn) ? 1 : 0;
                 int fi = Array.IndexOf(SpecFpsOptions, _specCap);
                 FpsCombo.SelectedIndex = fi < 0 ? SpecFpsOptions.Length - 1 : fi;
+                if (ModeCombo != null && _pl != null)
+                {
+                    ModeCombo.SelectedIndex = _pl.ModeIdx;
+                    ModeCombo.ToolTip = _pl.Mode.Title;   /* 下拉里放的是短标签，完整说明走 ToolTip */
+                }
+                if (DsdCombo != null && _eng != null)
+                {
+                    int di = Array.IndexOf(DsdIds, _eng.DsdMode ?? "dop");
+                    DsdCombo.SelectedIndex = di < 0 ? 0 : di;
+                }
             }
             finally { _syncingCombos = false; }
         }
@@ -640,6 +657,24 @@ namespace Pa1.App
             if (_syncingCombos || FpsCombo.SelectedIndex < 0) return;
             InitSpecFps(SpecFpsOptions[FpsCombo.SelectedIndex]);
             if (SpecView != null) SpecView.InvalidateVisual();
+            Persist();
+        }
+
+        void ModeCombo_SelectionChanged(object s, SelectionChangedEventArgs e)
+        {
+            if (_syncingCombos || ModeCombo.SelectedIndex < 0) return;
+            _pl.ModeIdx = ModeCombo.SelectedIndex;
+            if (ModeCombo != null) ModeCombo.ToolTip = _pl.Mode.Title;
+            SyncUI();
+            Persist();
+        }
+
+        void DsdCombo_SelectionChanged(object s, SelectionChangedEventArgs e)
+        {
+            if (_syncingCombos || DsdCombo.SelectedIndex < 0) return;
+            if (_loading) return;
+            _eng.SetDsdMode(DsdIds[DsdCombo.SelectedIndex]);
+            SyncUI();
             Persist();
         }
 
@@ -817,14 +852,12 @@ namespace Pa1.App
                     + "dB " + _eng.NormSource;
 
             BtnExclusive.Content = _eng.DevSvc.ExclusiveOn ? "Exclusive · ON" : "Exclusive · OFF";
-            BtnDsdOut.Content = _eng.DsdMode == "native" ? "DSD · Native"
-                              : _eng.DsdMode == "pcm" ? "DSD · PCM" : "DSD · DoP";
             /* 主题字样：显示当前主题；Light=CLIP 琥珀色，Dark=SIG 磷光绿 */
             bool isDark = ReferenceEquals(T, ThemePal.Dark);
             BtnTheme.Content = isDark ? "Dark" : "Light";
             BtnTheme.SetResourceReference(ForegroundProperty, isDark ? "PhosBrush" : "AmberBrush");
-            BtnMode.Content = _pl.Mode.Label;
-            SyncRangeNormFps();     /* 量程 / 归一化 / 刷新上限：下拉回写（含快捷键改动的路径） */
+            /* 量程 / 归一化 / 刷新上限 / 播放模式 / DSD 模式：统一回写下拉（含快捷键改动的路径） */
+            SyncRangeNormFps();
 
             if (_eng.Error != null) ChainReadout.Text += "  ·  " + _eng.Error;
         }
@@ -952,11 +985,11 @@ namespace Pa1.App
             }
         }
 
+        /* 播放模式：下拉为主（ModeCombo）；这里保留循环入口给快捷键与内部调用 */
         void BtnMode_Click(object s, RoutedEventArgs e)
         {
             _pl.CycleMode();
-            BtnMode.Content = _pl.Mode.Label;
-            BtnMode.ToolTip = _pl.Mode.Title;
+            SyncUI();               /* SyncUI 会把 ModeCombo 选中项与 ToolTip 一起回写 */
             Persist();
         }
 
