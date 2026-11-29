@@ -1952,10 +1952,11 @@ namespace Pa1.App
         {
             if (VolDb == null) return;
             double v = Math.Max(0, Math.Min(100, _vol));
-            /* 固定宽度 52px、右对齐："-4.2 dB" 到 "-26.0 dB" 都在框内，总宽不随数值跳动 */
+            /* 数字单独进固定宽度框（"dB" 是常驻标签，不参与排版）：
+               "0.0" 到 "-26.0" 都放得下，总宽恒定，不会出现"B 被裁一半" */
             VolDb.Text = v <= 0.05
-                ? "-∞ dB"
-                : (20.0 * Math.Log10(v / 100.0)).ToString("0.0", CultureInfo.InvariantCulture) + " dB";
+                ? "-∞"
+                : (20.0 * Math.Log10(v / 100.0)).ToString("0.0", CultureInfo.InvariantCulture);
             if (VolPopSlider != null && Math.Abs(VolPopSlider.Value - v) > 0.01)
             {
                 _syncingVol = true;
