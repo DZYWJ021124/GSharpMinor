@@ -535,10 +535,10 @@
           <!-- 音量：直角三角形（直角在右下），从右往左依次填满 = 音量大小；右侧显示当前 dB。
                滚轮/左右拖动调节，双击复位 80%。 -->
           <StackPanel x:Name="VolHost" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0"
-                      Background="Transparent"
-                      MouseWheel="VolHost_MouseWheel" MouseLeftButtonDown="VolHost_MouseDown"
-                      MouseLeftButtonUp="VolHost_MouseUp" MouseMove="VolHost_MouseMove">
-            <Grid x:Name="VolTriGrid" Width="44" Height="20" VerticalAlignment="Center">
+                      Background="Transparent" MouseWheel="VolHost_MouseWheel">
+            <Grid x:Name="VolTriGrid" Width="44" Height="20" VerticalAlignment="Center" Background="Transparent"
+                  MouseLeftButtonDown="VolHost_MouseDown" MouseLeftButtonUp="VolHost_MouseUp"
+                  MouseMove="VolHost_MouseMove">
               <!-- 底形：暗填充 + 1px 描边，空的部分也能看清轮廓 -->
               <Path Data="M0,20 L44,20 L44,0 Z" Fill="{DynamicResource TrackBgBrush}"
                     Stroke="{DynamicResource PhosDimBrush}" StrokeThickness="1" StrokeLineJoin="Miter"/>
@@ -549,7 +549,7 @@
               </Path>
             </Grid>
             <TextBlock x:Name="VolDb" Text="-1.9 dB" FontSize="12.5" VerticalAlignment="Center"
-                       Foreground="{DynamicResource PhosDimBrush}" Margin="4,0,0,0" Width="58"/>
+                       Foreground="{DynamicResource PhosDimBrush}" Margin="10,0,0,0"/>
           </StackPanel>
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
             <Ellipse x:Name="LedSignal" Width="9" Height="9" Fill="{DynamicResource TrackBgBrush}" Margin="0,0,7,0">

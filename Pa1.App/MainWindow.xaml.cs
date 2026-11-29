@@ -1957,7 +1957,7 @@ namespace Pa1.App
             e.Handled = true;
             if (e.ClickCount == 2) { SetVolume(80); return; }
             _volDrag = true;
-            VolHost.CaptureMouse();
+            VolTriGrid.CaptureMouse();                  /* 捕获在三角上，拖出边界也继续跟手 */
             VolFromPoint(e.GetPosition(VolTriGrid).X);   /* 单击即跳到该位置 */
         }
 
@@ -1971,7 +1971,7 @@ namespace Pa1.App
         {
             if (!_volDrag) return;
             _volDrag = false;
-            VolHost.ReleaseMouseCapture();
+            if (VolTriGrid != null) VolTriGrid.ReleaseMouseCapture();
         }
 
         /* 电平条右端与走带行的竖线对齐：窗口拉宽时不再把 LEVEL 拉成整行 */
