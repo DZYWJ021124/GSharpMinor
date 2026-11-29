@@ -404,7 +404,7 @@
               </ToggleButton>
               <ContentPresenter x:Name="ContentSite" Content="{TemplateBinding SelectionBoxItem}"
                                 ContentTemplate="{StaticResource SkiaCaptionTrim}"
-                                Margin="9,8,12,8" VerticalAlignment="Center"
+                                Margin="9,8,22,8" VerticalAlignment="Center"
                                 HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                 TextElement.Foreground="{DynamicResource TextBrush}"/>
               <Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}"
