@@ -1956,6 +1956,7 @@ namespace Pa1.App
         {
             if (VolPop == null || !VolPop.IsOpen) return;
             VolPop.IsOpen = false;
+            _volScrubbing = false;            /* 面板收起时清掉拖动态，防"卡住" */
             if (VolDbCaret != null) VolDbCaret.Text = "▾";
         }
 
@@ -1984,14 +1985,42 @@ namespace Pa1.App
             SetVolume(e.NewValue);
         }
 
-        /* 面板滑杆：点在轨道上直接跳到该位置（不依赖模板是否支持 IsMoveToPoint）；
-           点在 Thumb 上仍然交给 WPF 拖动，避免和拖拽打架。 */
+        /* 面板滑杆：按下即定位，按住可继续拖动跟随。
+           只在按下/拖动/松开这三步里接管，滚轮与方向键完全不碰（方向键要求控件有焦点，
+           所以我们按下时顺手 Focus()）。点在 Thumb 上则交给 WPF 原生拖拽。 */
+        bool _volScrubbing;
+
+        void SetVolumeFromSliderX(Slider sl, double x)
+        {
+            if (sl == null || sl.ActualWidth <= 0) return;
+            SetVolume(100.0 * Math.Max(0, Math.Min(1, x / sl.ActualWidth)));
+        }
+
         void VolPopSlider_PreviewMouseDown(object s, MouseButtonEventArgs e)
         {
             var sl = s as Slider;
             if (sl == null || sl.ActualWidth <= 0) return;
             if (e.OriginalSource is System.Windows.Controls.Primitives.Thumb) return;
-            SetVolume(100.0 * Math.Max(0, Math.Min(1, e.GetPosition(sl).X / sl.ActualWidth)));
+            sl.Focus();
+            _volScrubbing = true;
+            sl.CaptureMouse();
+            SetVolumeFromSliderX(sl, e.GetPosition(sl).X);
+            e.Handled = true;
+        }
+
+        void VolPopSlider_PreviewMouseMove(object s, MouseEventArgs e)
+        {
+            if (!_volScrubbing) return;
+            SetVolumeFromSliderX(s as Slider, e.GetPosition((IInputElement)s).X);
+            e.Handled = true;
+        }
+
+        void VolPopSlider_PreviewMouseUp(object s, MouseButtonEventArgs e)
+        {
+            if (!_volScrubbing) return;
+            _volScrubbing = false;
+            var el = s as UIElement;
+            if (el != null) el.ReleaseMouseCapture();
             e.Handled = true;
         }
 
