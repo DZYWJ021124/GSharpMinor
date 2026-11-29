@@ -536,16 +536,18 @@
                       Cursor="SizeWE" Background="Transparent"
                       MouseWheel="VolHost_MouseWheel" MouseLeftButtonDown="VolHost_MouseDown"
                       MouseLeftButtonUp="VolHost_MouseUp" MouseMove="VolHost_MouseMove">
-            <Grid x:Name="VolTriGrid" Width="26" Height="16" VerticalAlignment="Center">
-              <Path Data="M0,16 L26,16 L26,0 Z" Fill="{DynamicResource TrackBgBrush}"/>
-              <Path Data="M0,16 L26,16 L26,0 Z" Fill="{DynamicResource PhosBrush}">
+            <Grid x:Name="VolTriGrid" Width="34" Height="18" VerticalAlignment="Center">
+              <!-- 底形：暗填充 + 1px 描边，空的部分也能看清轮廓 -->
+              <Path Data="M0,18 L34,18 L34,0 Z" Fill="{DynamicResource TrackBgBrush}"
+                    Stroke="{DynamicResource MutedBrush}" StrokeThickness="1" StrokeLineJoin="Miter"/>
+              <Path Data="M0,18 L34,18 L34,0 Z" Fill="{DynamicResource PhosBrush}">
                 <Path.Clip>
-                  <RectangleGeometry x:Name="VolTriClip" Rect="0,0,0,16"/>
+                  <RectangleGeometry x:Name="VolTriClip" Rect="0,0,0,18"/>
                 </Path.Clip>
               </Path>
             </Grid>
-            <TextBlock x:Name="VolDb" Text="-1.9 dB" FontSize="9.5" VerticalAlignment="Center"
-                       Foreground="{DynamicResource PhosDimBrush}" Margin="7,0,0,0" Width="46"/>
+            <TextBlock x:Name="VolDb" Text="-1.9 dB" FontSize="11.5" VerticalAlignment="Center"
+                       Foreground="{DynamicResource PhosDimBrush}" Margin="9,0,0,0" Width="58"/>
           </StackPanel>
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,22,0">
             <Ellipse x:Name="LedSignal" Width="9" Height="9" Fill="{DynamicResource TrackBgBrush}" Margin="0,0,7,0">
