@@ -1947,12 +1947,13 @@ namespace Pa1.App
         void VolHost_MouseDown(object s, MouseButtonEventArgs e)
         {
             if (e.ChangedButton != MouseButton.Left) return;
+            /* 必须 Handled：否则冒泡到 TitleBar_MouseLeftButtonDown，双击会被当成"最大化" */
+            e.Handled = true;
             if (e.ClickCount == 2) { SetVolume(80); return; }
             _volDrag = true;
             _volDragFrom = e.GetPosition(this);
             _volDragStart = _vol;
             VolHost.CaptureMouse();
-            e.Handled = true;
         }
 
         void VolHost_MouseMove(object s, MouseEventArgs e)
