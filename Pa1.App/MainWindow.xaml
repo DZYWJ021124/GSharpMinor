@@ -535,7 +535,7 @@
           <!-- 音量：直角三角形（直角在右下），从右往左依次填满 = 音量大小；右侧显示当前 dB。
                滚轮/左右拖动调节，双击复位 80%。 -->
           <StackPanel x:Name="VolHost" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,18,0"
-                      Cursor="SizeWE" Background="Transparent"
+                      Background="Transparent"
                       MouseWheel="VolHost_MouseWheel" MouseLeftButtonDown="VolHost_MouseDown"
                       MouseLeftButtonUp="VolHost_MouseUp" MouseMove="VolHost_MouseMove">
             <Grid x:Name="VolTriGrid" Width="44" Height="20" VerticalAlignment="Center">
@@ -549,8 +549,7 @@
               </Path>
             </Grid>
             <TextBlock x:Name="VolDb" Text="-1.9 dB" FontSize="12.5" VerticalAlignment="Center"
-                       Foreground="{DynamicResource PhosDimBrush}" Margin="5,0,0,0" Width="60"
-                       TextAlignment="Right"/>
+                       Foreground="{DynamicResource PhosDimBrush}" Margin="4,0,0,0" Width="58"/>
           </StackPanel>
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
             <Ellipse x:Name="LedSignal" Width="9" Height="9" Fill="{DynamicResource TrackBgBrush}" Margin="0,0,7,0">
