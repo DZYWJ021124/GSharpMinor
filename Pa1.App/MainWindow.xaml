@@ -536,11 +536,11 @@
                       Cursor="SizeWE" Background="Transparent"
                       MouseWheel="VolHost_MouseWheel" MouseLeftButtonDown="VolHost_MouseDown"
                       MouseLeftButtonUp="VolHost_MouseUp" MouseMove="VolHost_MouseMove">
-            <Grid Width="14" Height="14" VerticalAlignment="Center">
-              <Path Data="M0,14 L14,14 L14,0 Z" Fill="{DynamicResource TrackBgBrush}"/>
-              <Path Data="M0,14 L14,14 L14,0 Z" Fill="{DynamicResource PhosBrush}">
+            <Grid x:Name="VolTriGrid" Width="26" Height="16" VerticalAlignment="Center">
+              <Path Data="M0,16 L26,16 L26,0 Z" Fill="{DynamicResource TrackBgBrush}"/>
+              <Path Data="M0,16 L26,16 L26,0 Z" Fill="{DynamicResource PhosBrush}">
                 <Path.Clip>
-                  <RectangleGeometry x:Name="VolTriClip" Rect="0,0,0,14"/>
+                  <RectangleGeometry x:Name="VolTriClip" Rect="0,0,0,16"/>
                 </Path.Clip>
               </Path>
             </Grid>
