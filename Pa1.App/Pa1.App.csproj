@@ -41,19 +41,21 @@
     <Resource Include="Assets\app.ico" />
   </ItemGroup>
 
-  <!-- 品牌字 Cormorant Garamond Italic（google/fonts 可变字体经 fontTools 实例化 wght 400/700 静态面） -->
+  <!-- 品牌字 Cormorant Garamond（google/fonts 可变字体经 fontTools 实例化）。
+       只用 BoldItalic 一档（品牌固定 Bold + Italic），400 斜体那档没人用，已删除。 -->
   <ItemGroup>
-    <Resource Include="Assets\Fonts\CormorantGaramond-Italic.ttf" />
     <Resource Include="Assets\Fonts\CormorantGaramond-BoldItalic.ttf" />
     <Resource Include="Assets\Fonts\OFL.txt" />
   </ItemGroup>
 
-  <!-- 界面字体 Pa1 Sans SC：Noto Sans SC 静态子集（wght 400/700，仅拉丁/标点/箭头/几何符号），
-       OFL 1.1；中文由系统无衬线回退。频谱区文字由 Skia 自绘，不经过这里。 -->
+  <!-- 界面字体 MiSans（小米，Regular 330 / Bold 630 两档静态面）：
+       拉丁 + 中文同一套，字重与设计一致，不再依赖系统 CJK 回退。
+       频谱区文字由 Skia 自绘，不经过这里。
+       许可见 Assets/Fonts/MiSans-LICENSE.txt（要求在软件内注明使用了 MiSans）。 -->
   <ItemGroup>
-    <Resource Include="Assets\Fonts\Pa1SansSC-Regular.ttf" />
-    <Resource Include="Assets\Fonts\Pa1SansSC-Bold.ttf" />
-    <Resource Include="Assets\Fonts\OFL-Pa1SansSC.txt" />
+    <Resource Include="Assets\Fonts\MiSans-Regular.otf" />
+    <Resource Include="Assets\Fonts\MiSans-Bold.otf" />
+    <Resource Include="Assets\Fonts\MiSans-LICENSE.txt" />
   </ItemGroup>
 
   <!-- 阅读面字体 Pa1 Serif SC：由 scripts/make_font.py 生成（wght 700 静态实例，

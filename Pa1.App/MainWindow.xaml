@@ -573,15 +573,15 @@
           <!-- 频谱量程 / 响度归一化 / 刷新上限：下拉选择（原来是传输台上的点击轮换按钮）
                三个等宽、文字居中并整体左移约 8px（右侧留出箭头的位置）——纯几何居中时
                箭头会把视觉重心拽到右边，左偏一点才平衡。 -->
-          <ComboBox x:Name="RangeCombo" Style="{StaticResource DevCombo}" Width="120"
+          <ComboBox x:Name="RangeCombo" Style="{StaticResource DevCombo}" Width="126"
                     HorizontalContentAlignment="Center"
                     VerticalAlignment="Center" SelectionChanged="RangeCombo_SelectionChanged"
                     ToolTip="频谱量程下限（R 键循环）"/>
-          <ComboBox x:Name="NormCombo" Style="{StaticResource DevCombo}" Width="110" Margin="10,0,0,0"
+          <ComboBox x:Name="NormCombo" Style="{StaticResource DevCombo}" Width="116" Margin="10,0,0,0"
                     HorizontalContentAlignment="Center"
                     VerticalAlignment="Center" SelectionChanged="NormCombo_SelectionChanged"
                     ToolTip="响度归一化：目标 -18 LUFS（ReplayGain 标签优先，缺失自动扫描；N 键开关）"/>
-          <ComboBox x:Name="FpsCombo" Style="{StaticResource DevCombo}" Width="106" Margin="10,0,0,0"
+          <ComboBox x:Name="FpsCombo" Style="{StaticResource DevCombo}" Width="112" Margin="10,0,0,0"
                     HorizontalContentAlignment="Center"
                     VerticalAlignment="Center" SelectionChanged="FpsCombo_SelectionChanged"
                     ToolTip="频谱刷新上限：30 / 60 / 90 / 120 / 不限（越低越省电）"/>
@@ -675,7 +675,7 @@
               <Button x:Name="BtnPlay" Content="▶ Play" Click="BtnPlay_Click" Style="{StaticResource PlayBtn}" Margin="10,0,0,0" Padding="20,9"/>
               <Button x:Name="BtnNext" Content="Next ▶|" Click="BtnNext_Click" Style="{StaticResource TxtBtn}" Margin="10,0,0,0" Padding="12,9"/>
               <Button x:Name="BtnStop" Content="■ Stop" Click="BtnStop_Click" Style="{StaticResource TxtBtn}" Margin="10,0,0,0" Padding="12,9"/>
-              <ComboBox x:Name="ModeCombo" Style="{StaticResource DevCombo}" Width="96" Margin="10,0,0,0"
+              <ComboBox x:Name="ModeCombo" Style="{StaticResource DevCombo}" Width="104" Margin="10,0,0,0"
                         HorizontalContentAlignment="Center" VerticalAlignment="Center"
                         SelectionChanged="ModeCombo_SelectionChanged" ToolTip="播放模式"/>
               <Rectangle Width="1" Fill="{DynamicResource LineBrush}" Margin="16,4,16,4"/>
@@ -683,7 +683,7 @@
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
               <!-- 设备名可能很长：DSD 下拉去掉 "DSD · " 前缀后把省下的宽度让给它 -->
               <ComboBox x:Name="DevCombo" SelectionChanged="DevCombo_SelectionChanged"
-                        Style="{StaticResource DevCombo}" Width="130" ToolTip="输出设备"/>
+                        Style="{StaticResource DevCombo}" Width="122" ToolTip="输出设备"/>
               <ComboBox x:Name="DsdCombo" Style="{StaticResource DevCombo}" Width="84" Margin="8,0,0,0"
                         HorizontalContentAlignment="Center" VerticalAlignment="Center"
                         SelectionChanged="DsdCombo_SelectionChanged"

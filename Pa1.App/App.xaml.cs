@@ -29,8 +29,8 @@ namespace Pa1.App
             DispatcherUnhandledException += OnDispatcherUnhandled;
             AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandled;
 
-            /* --uifont=<Family>：临时替换 CJK 回退字体（对比字重观感用，必须在窗口创建前设）。
-               Pa1 Sans SC 只含拉丁/标点，中文走这里指定的系统字体。 */
+            /* --uifont=<Family>：临时替换界面字体（对比观感用，必须在窗口创建前设）。
+               MiSans 已内嵌，这里换成系统字体名即可对比。 */
             foreach (var a in e.Args)
             {
                 if (a != null && a.StartsWith("--uifont=", StringComparison.Ordinal))
@@ -38,8 +38,7 @@ namespace Pa1.App
                     string fam = a.Substring("--uifont=".Length).Trim('"', ' ');
                     fam = fam.Replace('_', ' ');       /* 字体名带空格时用下划线传参 */
                     if (fam.Length > 0)
-                        Resources["UiFont"] = new System.Windows.Media.FontFamily(
-                            "/GSharpMinor;component/Assets/Fonts/#Pa1 Sans SC, " + fam);
+                        Resources["UiFont"] = new System.Windows.Media.FontFamily(fam);
                 }
             }
             try
