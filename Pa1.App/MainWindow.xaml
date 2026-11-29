@@ -541,7 +541,7 @@
                     Margin="0,0,0,0" MouseLeftButtonDown="VolDbBtn_MouseDown">
               <StackPanel Orientation="Horizontal">
                 <TextBlock x:Name="VolDb" Text="-1.9 dB" FontSize="12.5" VerticalAlignment="Center"
-                           Foreground="{DynamicResource PhosDimBrush}" Width="52" TextAlignment="Right"/>
+                           Foreground="{DynamicResource PhosBrush}" Width="52" TextAlignment="Right"/>
                 <TextBlock x:Name="VolDbCaret" Text="▾" FontSize="10.5" VerticalAlignment="Center"
                            Foreground="{DynamicResource PhosBrush}" Margin="5,0,0,0"/>
               </StackPanel>
@@ -558,6 +558,8 @@
                            Foreground="{DynamicResource MutedBrush}"/>
                 <Slider x:Name="VolPopSlider" Width="168" Minimum="0" Maximum="100" Value="80"
                         Style="{StaticResource VolSlider}" Margin="0,8,0,0"
+                        IsMoveToPointEnabled="True" LargeChange="10" SmallChange="2"
+                        PreviewMouseLeftButtonDown="VolPopSlider_PreviewMouseDown"
                         ValueChanged="VolPopSlider_ValueChanged"/>
                 <TextBlock x:Name="VolPopValue" Text="80%" FontSize="10" Margin="0,6,0,0" TextAlignment="Right"
                            Foreground="{DynamicResource PhosDimBrush}"/>

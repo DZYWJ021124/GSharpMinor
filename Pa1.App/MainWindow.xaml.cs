@@ -1984,6 +1984,17 @@ namespace Pa1.App
             SetVolume(e.NewValue);
         }
 
+        /* 面板滑杆：点在轨道上直接跳到该位置（不依赖模板是否支持 IsMoveToPoint）；
+           点在 Thumb 上仍然交给 WPF 拖动，避免和拖拽打架。 */
+        void VolPopSlider_PreviewMouseDown(object s, MouseButtonEventArgs e)
+        {
+            var sl = s as Slider;
+            if (sl == null || sl.ActualWidth <= 0) return;
+            if (e.OriginalSource is System.Windows.Controls.Primitives.Thumb) return;
+            SetVolume(100.0 * Math.Max(0, Math.Min(1, e.GetPosition(sl).X / sl.ActualWidth)));
+            e.Handled = true;
+        }
+
         void SetVolume(double v)
         {
             v = Math.Max(0, Math.Min(100, v));
