@@ -1918,8 +1918,8 @@ namespace Pa1.App
             if (VolTriClip == null || VolDb == null) return;
             double v = Math.Max(0, Math.Min(100, _vol));
             /* 直角三角形（直角在右下）：裁剪宽度 = 音量占比，从左往右填 */
-            double tw = (VolTriGrid != null && VolTriGrid.ActualWidth > 0) ? VolTriGrid.ActualWidth : 34.0;
-            double th = (VolTriGrid != null && VolTriGrid.ActualHeight > 0) ? VolTriGrid.ActualHeight : 18.0;
+            double tw = (VolTriGrid != null && VolTriGrid.ActualWidth > 0) ? VolTriGrid.ActualWidth : 44.0;
+            double th = (VolTriGrid != null && VolTriGrid.ActualHeight > 0) ? VolTriGrid.ActualHeight : 20.0;
             VolTriClip.Rect = new Rect(0, 0, tw * v / 100.0, th);
             VolDb.Text = v <= 0.05
                 ? "-∞ dB"
