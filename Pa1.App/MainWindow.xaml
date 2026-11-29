@@ -826,6 +826,11 @@
                 <Setter Property="BorderThickness" Value="0"/>
                 <Setter Property="Background" Value="Transparent"/>
                 <Setter Property="Padding" Value="10,0"/>
+                <!-- 不画系统焦点虚线框（选中行里那圈点线）；选中态只靠行背景 + 磷光前景表达 -->
+                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                <!-- 选中时单元格默认会把文字刷成系统高亮白：这里显式关掉继承覆盖，
+                     让行模板设置的 Foreground（选中=PhosBrush）一路传下去 -->
+                <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=DataGridRow}}"/>
                 <Setter Property="Template">
                   <Setter.Value>
                     <ControlTemplate TargetType="DataGridCell">
@@ -860,7 +865,7 @@
                   <DataTemplate>
                     <local:SkiaText Text="{Binding Title, Mode=OneWay}"
                                     FontSize="{Binding Path=(TextElement.FontSize), RelativeSource={RelativeSource Self}}"
-                                    Foreground="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource Self}}"
+                                    Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=DataGridRow}}"
                                     TextTrimming="CharacterEllipsis"
                                     HorizontalAlignment="Left" VerticalAlignment="Center"/>
                   </DataTemplate>
@@ -871,7 +876,7 @@
                   <DataTemplate>
                     <local:SkiaText Text="{Binding Artist, Mode=OneWay}"
                                     FontSize="{Binding Path=(TextElement.FontSize), RelativeSource={RelativeSource Self}}"
-                                    Foreground="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource Self}}"
+                                    Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=DataGridRow}}"
                                     TextTrimming="CharacterEllipsis"
                                     HorizontalAlignment="Left" VerticalAlignment="Center"/>
                   </DataTemplate>
@@ -882,7 +887,7 @@
                   <DataTemplate>
                     <local:SkiaText Text="{Binding Album, Mode=OneWay}"
                                     FontSize="{Binding Path=(TextElement.FontSize), RelativeSource={RelativeSource Self}}"
-                                    Foreground="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource Self}}"
+                                    Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=DataGridRow}}"
                                     TextTrimming="CharacterEllipsis"
                                     HorizontalAlignment="Left" VerticalAlignment="Center"/>
                   </DataTemplate>
@@ -893,7 +898,7 @@
                   <DataTemplate>
                     <local:SkiaText Text="{Binding Spec, Mode=OneWay}"
                                     FontSize="{Binding Path=(TextElement.FontSize), RelativeSource={RelativeSource Self}}"
-                                    Foreground="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource Self}}"
+                                    Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=DataGridRow}}"
                                     TextTrimming="CharacterEllipsis"
                                     HorizontalAlignment="Left" VerticalAlignment="Center"/>
                   </DataTemplate>
