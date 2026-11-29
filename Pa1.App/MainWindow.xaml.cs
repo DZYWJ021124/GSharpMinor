@@ -1919,6 +1919,7 @@ namespace Pa1.App
             double tw = (VolTriGrid != null && VolTriGrid.ActualWidth > 0) ? VolTriGrid.ActualWidth : 44.0;
             double th = (VolTriGrid != null && VolTriGrid.ActualHeight > 0) ? VolTriGrid.ActualHeight : 20.0;
             VolTriClip.Rect = new Rect(0, 0, tw * v / 100.0, th);
+            /* 固定宽度 52px、右对齐："-4.2 dB" 到 "-26.0 dB" 都在框内，总宽不随数值跳动 */
             VolDb.Text = v <= 0.05
                 ? "-∞ dB"
                 : (20.0 * Math.Log10(v / 100.0)).ToString("0.0", CultureInfo.InvariantCulture) + " dB";

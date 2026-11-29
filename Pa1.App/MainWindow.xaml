@@ -548,8 +548,10 @@
                 </Path.Clip>
               </Path>
             </Grid>
+            <!-- 固定宽度 52（又小又不抖动）：数值长短变化时总宽不变，不会把 SIG 挤开 -->
             <TextBlock x:Name="VolDb" Text="-1.9 dB" FontSize="12.5" VerticalAlignment="Center"
-                       Foreground="{DynamicResource PhosDimBrush}" Margin="10,0,0,0"/>
+                       Foreground="{DynamicResource PhosDimBrush}" Margin="10,0,0,0" Width="52"
+                       TextAlignment="Right"/>
           </StackPanel>
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
             <Ellipse x:Name="LedSignal" Width="9" Height="9" Fill="{DynamicResource TrackBgBrush}" Margin="0,0,7,0">
