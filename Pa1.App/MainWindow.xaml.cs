@@ -154,6 +154,11 @@ namespace Pa1.App
             if (TransportCard != null)
                 TransportCard.LayoutUpdated += (s2, e2) => AlignLevelMeter();
 
+            /* 音量面板：点面板外收起；窗口失活/被移动时也收起，免得"飘"在原地 */
+            PreviewMouseDown += Window_PreviewMouseDown;
+            Deactivated += (s2, e2) => CloseVolPop();
+            LocationChanged += (s2, e2) => CloseVolPop();
+
             RefreshDevList();
 
             /* --test-dev-lost：4 秒后模拟"当前设备被拔出"，用来验证暂停 + 提示（不用真拔线） */
@@ -1930,12 +1935,47 @@ namespace Pa1.App
                 VolHost.ToolTip = "音量 " + ((int)Math.Round(v)) + "%（点读数打开滑杆；滚轮微调）";
         }
 
-        /* dB 读数点开/收起音量面板 */
+        /* dB 读数点开/收起音量面板。
+           弹层用 StaysOpen=True + 自己监听外部点击：StaysOpen=False 时"打开它的那次点击"
+           会被当成外部点击，松手就把面板收掉了（必须按住拖进去才能留住）。 */
         void VolDbBtn_MouseDown(object s, MouseButtonEventArgs e)
         {
             e.Handled = true;                 /* 别让标题栏吞掉 */
+            ToggleVolPop();
+        }
+
+        void ToggleVolPop()
+        {
             if (VolPop == null) return;
-            VolPop.IsOpen = !VolPop.IsOpen;
+            if (VolPop.IsOpen) { CloseVolPop(); return; }
+            VolPop.IsOpen = true;
+            if (VolDbCaret != null) VolDbCaret.Text = "▴";   /* 展开时箭头向上 */
+        }
+
+        void CloseVolPop()
+        {
+            if (VolPop == null || !VolPop.IsOpen) return;
+            VolPop.IsOpen = false;
+            if (VolDbCaret != null) VolDbCaret.Text = "▾";
+        }
+
+        static bool IsInside(DependencyObject node, DependencyObject container)
+        {
+            while (node != null)
+            {
+                if (ReferenceEquals(node, container)) return true;
+                node = ParentOf(node);
+            }
+            return false;
+        }
+
+        /* 面板打开时，在面板/读数之外按下鼠标就收起（在窗口里点别处、切页、切主题都算） */
+        void Window_PreviewMouseDown(object s, MouseButtonEventArgs e)
+        {
+            if (VolPop == null || !VolPop.IsOpen) return;
+            var src = e.OriginalSource as DependencyObject;
+            if (IsInside(src, VolDbBtn) || IsInside(src, VolPop.Child)) return;
+            CloseVolPop();
         }
 
         void VolPopSlider_ValueChanged(object s, RoutedPropertyChangedEventArgs<double> e)

@@ -542,15 +542,15 @@
               <StackPanel Orientation="Horizontal">
                 <TextBlock x:Name="VolDb" Text="-1.9 dB" FontSize="12.5" VerticalAlignment="Center"
                            Foreground="{DynamicResource PhosDimBrush}" Width="52" TextAlignment="Right"/>
-                <TextBlock x:Name="VolDbCaret" Text="▾" FontSize="8" VerticalAlignment="Center"
-                           Foreground="{DynamicResource MutedBrush}" Margin="4,1,0,0"/>
+                <TextBlock x:Name="VolDbCaret" Text="▾" FontSize="10.5" VerticalAlignment="Center"
+                           Foreground="{DynamicResource PhosBrush}" Margin="5,0,0,0"/>
               </StackPanel>
             </Border>
           </StackPanel>
 
           <!-- 音量面板（点 dB 读数弹出） -->
           <Popup x:Name="VolPop" PlacementTarget="{Binding ElementName=VolDbBtn}" Placement="Bottom"
-                 StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
+                 StaysOpen="True" AllowsTransparency="True" PopupAnimation="Fade">
             <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}"
                     BorderThickness="1" CornerRadius="4" Padding="12,10,12,8" Margin="0,6,0,0">
               <StackPanel>
