@@ -506,12 +506,24 @@
           <ColumnDefinition Width="Auto"/>
         </Grid.ColumnDefinitions>
 
-        <local:SkiaBrand x:Name="BrandText" Grid.Column="0" VerticalAlignment="Center"
-                         Foreground="{DynamicResource PhosBrush}"
-                         GlowColor="#3dff85" GlowOpacity="0.5" GlowRadius="22">
-          <!-- G# minor：Skia 自绘（G 36 / # 上标 24 / Italic+Bold），字号、字重、斜体、位置保持原样。
-               辉光也由 Skia 画（模糊影子 + 清晰文字），不再用 DropShadowEffect——Effect 管线会把字糊掉。 -->
-        </local:SkiaBrand>
+        <!-- G# minor：WPF 文本 + ClearType（G 36 / # 上标 24 / BoldItalic），
+             辉光单独一层压在下面并用 DropShadowEffect 模糊——清晰字不挂任何 Effect，
+             所以不会被 Effect 管线糊掉（这正是当初改用 Skia 自绘的原因，现在拆层解决了）。 -->
+        <Grid Grid.Column="0" VerticalAlignment="Center">
+          <TextBlock x:Name="BrandGlow" FontFamily="/GSharpMinor;component/Assets/Fonts/#Cormorant Garamond"
+                     FontStyle="Italic" FontWeight="Bold" FontSize="36"
+                     Foreground="{DynamicResource PhosBrush}" IsHitTestVisible="False">
+            <TextBlock.Effect>
+              <DropShadowEffect x:Name="BrandGlowFx" BlurRadius="22" ShadowDepth="0" Opacity="0.5" Color="#3dff85"/>
+            </TextBlock.Effect>
+            <Run Text="G"/><Run Text="#" FontSize="24" BaselineAlignment="Top"/><Run Text=" minor"/>
+          </TextBlock>
+          <TextBlock x:Name="BrandText" FontFamily="/GSharpMinor;component/Assets/Fonts/#Cormorant Garamond"
+                     FontStyle="Italic" FontWeight="Bold" FontSize="36"
+                     Foreground="{DynamicResource PhosBrush}">
+            <Run Text="G"/><Run Text="#" FontSize="24" BaselineAlignment="Top"/><Run Text=" minor"/>
+          </TextBlock>
+        </Grid>
 
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,22,0">

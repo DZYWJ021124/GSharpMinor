@@ -330,7 +330,8 @@ namespace Pa1.App
             _ledStateInit = false;   /* 换肤后下一帧按新画刷重设（暂停时也要跟上，否则留着旧主题色） */
             /* 品牌辉光：由 SkiaBrand 按主题色自己重绘（不再走 DropShadowEffect，
                否则 Effect 管线会把 72px 的细斜体笔画糊掉） */
-            BrandText.GlowColor = T.WPhos;
+            /* 品牌辉光：单独一层模糊文本，颜色跟主题走（清晰字不挂 Effect，不会被糊） */
+            if (BrandGlowFx != null) BrandGlowFx.Color = T.WPhos;
             GlowSig = NewGlow(GlowSig, 10, GlowSig != null ? GlowSig.Opacity : 0, T.WPhos);
             LedSignal.Effect = GlowSig;
             GlowClip = NewGlow(GlowClip, 10, GlowClip != null ? GlowClip.Opacity : 0, T.WAmber);
