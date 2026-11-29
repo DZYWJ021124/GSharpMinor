@@ -150,6 +150,10 @@ namespace Pa1.App
                DispatcherTimer 会被 Windows 15.6ms 定时器粒度锁死在 ~32fps，弃用。 */
             CompositionTarget.Rendering += OnRenderingTick;
 
+            /* 电平条右端跟随走带行竖线（窗口拉宽/模式文案变化都会触发重排） */
+            if (TransportCard != null)
+                TransportCard.LayoutUpdated += (s2, e2) => AlignLevelMeter();
+
             RefreshDevList();
 
             /* --test-dev-lost：4 秒后模拟"当前设备被拔出"，用来验证暂停 + 提示（不用真拔线） */
@@ -193,7 +197,9 @@ namespace Pa1.App
             UpdateThemeBrushes();
             SetPage(Settings.Get("page", "analyzer"));
 
-            VolSlider.Value = Settings.GetDouble("vol", 80);   /* 触发 Vol_ValueChanged */
+            _vol = Settings.GetDouble("vol", 80);
+            if (_eng != null) _eng.SetVolume((float)(_vol / 100.0));   /* 启动即按存档音量生效 */
+            ApplyVolumeUi();
             SyncUI();
 
             int cliAdded = 0, cliSkipped = 0;   /* --add 全程累计（多条 --add 不逐条覆盖统计） */
@@ -212,11 +218,7 @@ namespace Pa1.App
                 else if (a.StartsWith("--vol="))
                 {
                     double v;
-                    if (double.TryParse(a.Substring(6), out v))
-                    {
-                        VolSlider.Value = Math.Max(0, Math.Min(100, v));
-                        _eng.SetVolume((float)(VolSlider.Value / 100.0));
-                    }
+                    if (double.TryParse(a.Substring(6), out v)) SetVolume(v);
                 }
                 else if (a.StartsWith("--sort="))
                 {
@@ -299,7 +301,7 @@ namespace Pa1.App
         void Persist()
         {
             if (!_initDone) return;   /* 构造期间（XAML 属性事件）不落盘，防默认值覆盖用户设置 */
-            if (VolSlider == null || _eng == null || _pl == null) return;
+            if (VolHost == null || _eng == null || _pl == null) return;
             Settings.Set("theme", Theme.Cur.Name);
             Settings.Set("specfps", _specCap.ToString(CultureInfo.InvariantCulture));
             Settings.Set("dbfloor", AnalyzerMath.DbFloor.ToString(System.Globalization.CultureInfo.InvariantCulture));
@@ -309,7 +311,7 @@ namespace Pa1.App
             Settings.Set("norm.target", _eng.NormTarget.ToString(CultureInfo.InvariantCulture));
             Settings.Set("mode", _pl.ModeIdx.ToString());
             Settings.Set("page", _page);
-            Settings.Set("vol", ((int)VolSlider.Value).ToString());
+            Settings.Set("vol", ((int)Math.Round(_vol)).ToString());
             /* 窗口几何：WPF 在 Show 前 Left/Top 为 NaN，勿落盘污染 */
             if (!double.IsNaN(Left) && !double.IsNaN(Top) && !double.IsNaN(Width) && !double.IsNaN(Height))
             {
@@ -1903,12 +1905,85 @@ namespace Pa1.App
             if (_eng.IsLoaded) TimeNow.Text = Fmt(ratio * _eng.Length);
         }
 
-        void Vol_ValueChanged(object s, RoutedPropertyChangedEventArgs<double> e)
+        /* ════════ 音量（顶栏三角 + dB 读数） ════════
+           传输台里的横条滑杆已移除：窗口拉宽后它只会无谓地拉长。
+           三角形高度表示音量大小（3~14px），右侧给当前 dB（20·log10）； */
+        double _vol = 80;
+        bool _volDrag;
+        Point _volDragFrom;
+        double _volDragStart;
+
+        void ApplyVolumeUi()
         {
-            if (_eng == null) return;
-            _eng.SetVolume((float)(e.NewValue / 100.0));
-            if (VolSlider != null) Persist();
+            if (VolTri == null || VolDb == null) return;
+            double v = Math.Max(0, Math.Min(100, _vol));
+            double h = 3.0 + 11.0 * v / 100.0;
+            VolTri.Data = Geometry.Parse("M0,14 L12,14 L6," +
+                (14.0 - h).ToString("0.##", CultureInfo.InvariantCulture) + " Z");
+            VolDb.Text = v <= 0.05
+                ? "-∞ dB"
+                : (20.0 * Math.Log10(v / 100.0)).ToString("0.0", CultureInfo.InvariantCulture) + " dB";
+            if (VolHost != null)
+                VolHost.ToolTip = "音量 " + ((int)Math.Round(v)) + "%（滚轮 / 左右拖动调节，双击复位 80%）";
         }
+
+        void SetVolume(double v)
+        {
+            v = Math.Max(0, Math.Min(100, v));
+            bool changed = Math.Abs(v - _vol) > 0.01;
+            _vol = v;
+            if (_eng != null) _eng.SetVolume((float)(_vol / 100.0));
+            ApplyVolumeUi();
+            if (changed) Persist();
+        }
+
+        void VolHost_MouseWheel(object s, MouseWheelEventArgs e)
+        {
+            SetVolume(_vol + (e.Delta > 0 ? 2 : -2));
+            e.Handled = true;
+        }
+
+        void VolHost_MouseDown(object s, MouseButtonEventArgs e)
+        {
+            if (e.ChangedButton != MouseButton.Left) return;
+            if (e.ClickCount == 2) { SetVolume(80); return; }
+            _volDrag = true;
+            _volDragFrom = e.GetPosition(this);
+            _volDragStart = _vol;
+            VolHost.CaptureMouse();
+            e.Handled = true;
+        }
+
+        void VolHost_MouseMove(object s, MouseEventArgs e)
+        {
+            if (!_volDrag) return;
+            SetVolume(_volDragStart + (e.GetPosition(this).X - _volDragFrom.X) * 0.5);
+        }
+
+        void VolHost_MouseUp(object s, MouseButtonEventArgs e)
+        {
+            if (!_volDrag) return;
+            _volDrag = false;
+            VolHost.ReleaseMouseCapture();
+        }
+
+        /* 电平条右端与走带行的竖线对齐：窗口拉宽时不再把 LEVEL 拉成整行 */
+        void AlignLevelMeter()
+        {
+            if (MeterTrack == null || Sep == null || TransportCard == null) return;
+            if (Sep.ActualWidth <= 0) return;      /* 还没排完版 */
+            try
+            {
+                double sepX = Sep.TranslatePoint(new Point(0, 0), TransportCard).X;
+                double meterX = MeterTrack.TranslatePoint(new Point(0, 0), TransportCard).X;
+                double want = Math.Max(60, sepX - meterX);
+                if (double.IsNaN(MeterTrack.Width) || Math.Abs(want - MeterTrack.Width) > 0.5)
+                    MeterTrack.Width = want;
+            }
+            catch { }
+        }
+
+        void Vol_ValueChanged(object s, RoutedPropertyChangedEventArgs<double> e) { }
 
         /* 隧道阶段拦截：防 DataGrid/ComboBox 吃掉 T/1/2 等快捷键（单一处理路径防双触发） */
         protected override void OnPreviewKeyDown(KeyEventArgs e)

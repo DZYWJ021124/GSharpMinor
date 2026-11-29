@@ -530,6 +530,16 @@
         </Grid>
 
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+          <!-- 音量：三角形高度 = 音量大小，右侧显示当前 dB。滚轮/左右拖动调节，双击复位 80%。 -->
+          <StackPanel x:Name="VolHost" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,20,0"
+                      Cursor="SizeWE" Background="Transparent"
+                      MouseWheel="VolHost_MouseWheel" MouseLeftButtonDown="VolHost_MouseDown"
+                      MouseLeftButtonUp="VolHost_MouseUp" MouseMove="VolHost_MouseMove">
+            <Path x:Name="VolTri" Fill="{DynamicResource PhosBrush}" Width="12" Height="14"
+                  VerticalAlignment="Center"/>
+            <TextBlock x:Name="VolDb" Text="-1.9 dB" FontSize="9.5" VerticalAlignment="Center"
+                       Foreground="{DynamicResource PhosDimBrush}" Margin="7,0,0,0" Width="46"/>
+          </StackPanel>
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,22,0">
             <Ellipse x:Name="LedSignal" Width="9" Height="9" Fill="{DynamicResource TrackBgBrush}" Margin="0,0,7,0">
               <Ellipse.Effect>
@@ -610,7 +620,7 @@
       </local:SquircleBorder>
 
       <!-- 传输台卡片 -->
-      <local:SquircleBorder Grid.Row="2" Margin="0,16,0,10" Background="{DynamicResource PanelBrush}"
+      <local:SquircleBorder x:Name="TransportCard" Grid.Row="2" Margin="0,16,0,10" Background="{DynamicResource PanelBrush}"
               BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="5" Padding="22,18,22,16">
         <Grid>
           <Grid.RowDefinitions>
@@ -679,7 +689,7 @@
               <ComboBox x:Name="ModeCombo" Style="{StaticResource DevCombo}" Width="104" Margin="10,0,0,0"
                         HorizontalContentAlignment="Center" VerticalAlignment="Center"
                         SelectionChanged="ModeCombo_SelectionChanged" ToolTip="播放模式"/>
-              <Rectangle Width="1" Fill="{DynamicResource LineBrush}" Margin="16,4,16,4"/>
+              <Rectangle x:Name="Sep" Width="1" Fill="{DynamicResource LineBrush}" Margin="16,4,16,4"/>
             </StackPanel>
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
               <!-- 设备名可能很长：DSD 下拉去掉 "DSD · " 前缀后把省下的宽度让给它 -->
@@ -694,18 +704,20 @@
             </StackPanel>
           </DockPanel>
 
-          <!-- 电平 / 音量 / 输出读数：标签与控件同排（原来标签在上、控件在下，整行高度被滑条撑到 44px） -->
+          <!-- 电平 / 输出读数：音量已上移到顶栏；
+               电平条右端由运行期对齐到走带行的竖线（AlignLevelMeter），
+               OUT 读数靠右，窗口拉宽时不会拉出难看的空白。 -->
           <Grid Grid.Row="2">
             <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="2*"/>
-              <ColumnDefinition Width="2*"/>
-              <ColumnDefinition Width="3*"/>
+              <ColumnDefinition Width="Auto"/>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
 
-            <Grid Grid.Column="0" VerticalAlignment="Center" Margin="0,0,20,0">
+            <Grid Grid.Column="0" VerticalAlignment="Center">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
               </Grid.ColumnDefinitions>
               <TextBlock Text="LEVEL" FontSize="9" Foreground="{DynamicResource MutedBrush}"
                               FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,10,0"/>
@@ -716,20 +728,10 @@
               </Grid>
             </Grid>
 
-            <Grid Grid.Column="1" VerticalAlignment="Center" Margin="0,0,20,0">
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="*"/>
-              </Grid.ColumnDefinitions>
-              <TextBlock Text="VOL" FontSize="9" Foreground="{DynamicResource MutedBrush}"
-                              FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,10,0"/>
-              <Slider x:Name="VolSlider" Grid.Column="1" Minimum="0" Maximum="100" Value="80"
-                      ValueChanged="Vol_ValueChanged" Style="{StaticResource VolSlider}" VerticalAlignment="Center"/>
-            </Grid>
-
-            <!-- 输出读数：与上面两个控件同一条中线 -->
+            <!-- 输出读数：右对齐 -->
             <TextBlock x:Name="ChainReadout" Grid.Column="2" Text="OUT · SHARED · —" FontSize="9.5"
                             Foreground="{DynamicResource PhosDimBrush}" VerticalAlignment="Center"
+                            HorizontalAlignment="Right" TextAlignment="Right"
                             TextTrimming="CharacterEllipsis"/>
           </Grid>
         </Grid>
