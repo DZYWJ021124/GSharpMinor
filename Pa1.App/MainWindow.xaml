@@ -656,24 +656,35 @@
             </Grid>
           </StackPanel>
 
-          <!-- 走带按钮 -->
-          <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,16">
-            <Button x:Name="BtnPrev" Content="|◀ Prev" Click="BtnPrev_Click" Style="{StaticResource TxtBtn}"/>
-            <Button x:Name="BtnPlay" Content="▶ Play" Click="BtnPlay_Click" Style="{StaticResource PlayBtn}" Margin="10,0,0,0"/>
-            <Button x:Name="BtnNext" Content="Next ▶|" Click="BtnNext_Click" Style="{StaticResource TxtBtn}" Margin="10,0,0,0"/>
-            <Button x:Name="BtnStop" Content="■ Stop" Click="BtnStop_Click" Style="{StaticResource TxtBtn}" Margin="10,0,0,0"/>
-            <Rectangle Width="1" Fill="{DynamicResource LineBrush}" Margin="16,4,16,4"/>
-            <Button x:Name="BtnMode" Content="Order" Click="BtnMode_Click" Style="{StaticResource TxtBtn}"
-                    ToolTip="播放模式"/>
-          </StackPanel>
+          <!-- 走带按钮 + 输出设备同排：把原来第三行的「输出设备」并上来，
+               卡片矮一截 → 频谱区可以更高（用户要的可视化面积）。 -->
+          <DockPanel Grid.Row="1" Margin="0,0,0,16" LastChildFill="False">
+            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+              <Button x:Name="BtnPrev" Content="|◀ Prev" Click="BtnPrev_Click" Style="{StaticResource TxtBtn}"/>
+              <Button x:Name="BtnPlay" Content="▶ Play" Click="BtnPlay_Click" Style="{StaticResource PlayBtn}" Margin="10,0,0,0"/>
+              <Button x:Name="BtnNext" Content="Next ▶|" Click="BtnNext_Click" Style="{StaticResource TxtBtn}" Margin="10,0,0,0"/>
+              <Button x:Name="BtnStop" Content="■ Stop" Click="BtnStop_Click" Style="{StaticResource TxtBtn}" Margin="10,0,0,0"/>
+              <Rectangle Width="1" Fill="{DynamicResource LineBrush}" Margin="16,4,16,4"/>
+              <Button x:Name="BtnMode" Content="Order" Click="BtnMode_Click" Style="{StaticResource TxtBtn}"
+                      ToolTip="播放模式"/>
+            </StackPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+              <!-- 设备名（如 MOONRIVER 3）长短不一：超宽用省略号裁掉，不挤掉箭头 -->
+              <ComboBox x:Name="DevCombo" SelectionChanged="DevCombo_SelectionChanged"
+                        Style="{StaticResource DevCombo}" Width="138" ToolTip="输出设备"/>
+              <Button x:Name="BtnDsdOut" Content="DSD · DoP" Click="BtnDsdOut_Click"
+                      Style="{StaticResource TxtBtn}" Margin="8,0,0,0" Padding="10,9"
+                      ToolTip="DSD 输出模式：DoP / Native 位流 / PCM 软解（点击循环）"/>
+              <Button x:Name="BtnExclusive" Content="Exclusive · OFF" Click="BtnExclusive_Click"
+                      Style="{StaticResource TxtBtn}" Margin="8,0,0,0" Padding="12,9"/>
+            </StackPanel>
+          </DockPanel>
 
-          <!-- 电平 / 音量 / 输出 -->
+          <!-- 电平 / 音量 / 输出读数（原来塞输出设备的那一列让给了读数） -->
           <Grid Grid.Row="2">
             <Grid.ColumnDefinitions>
-              <!-- 电平 33% / 音量 17% / 输出 50%：输出列要塞「设备名 + DSD + Exclusive」，
-                   设备名动辄十几个字符，2* 时放不下（1080p 下会被裁成 MOONRIVE…） -->
               <ColumnDefinition Width="2*"/>
-              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="2*"/>
               <ColumnDefinition Width="3*"/>
             </Grid.ColumnDefinitions>
 
@@ -694,22 +705,10 @@
                       Style="{StaticResource VolSlider}" Margin="0,5,0,0" VerticalAlignment="Center"/>
             </StackPanel>
 
-            <StackPanel Grid.Column="2">
-              <TextBlock Text="OUTPUT DEVICE" FontSize="9" Foreground="{DynamicResource MutedBrush}"
-                              FontWeight="Bold"/>
-              <DockPanel Margin="0,7,0,0">
-                <Button x:Name="BtnExclusive" Content="Exclusive · OFF" Click="BtnExclusive_Click"
-                        Style="{StaticResource TxtBtn}" DockPanel.Dock="Right" Margin="8,0,0,0"/>
-                <Button x:Name="BtnDsdOut" Content="DSD · DoP" Click="BtnDsdOut_Click"
-                        Style="{StaticResource TxtBtn}" DockPanel.Dock="Right" Margin="8,0,0,0" Padding="10,9"
-                        ToolTip="DSD 输出模式：DoP / Native 位流 / PCM 软解（点击循环）"/>
-                <!-- 设备名（如 MOONRIVER 3）长短不一：超宽用省略号裁掉，不挤掉箭头 -->
-                <ComboBox x:Name="DevCombo" SelectionChanged="DevCombo_SelectionChanged"
-                          Style="{StaticResource DevCombo}" ToolTip="输出设备"/>
-              </DockPanel>
-              <TextBlock x:Name="ChainReadout" Text="OUT · SHARED · —" FontSize="9.5"
-                              Foreground="{DynamicResource PhosDimBrush}" Margin="0,9,0,0" TextTrimming="CharacterEllipsis"/>
-            </StackPanel>
+            <!-- 输出读数（OUT · SHARED · DSD 方案 · 设备名）：原来在输出设备下方，现在并进这一行 -->
+            <TextBlock x:Name="ChainReadout" Grid.Column="2" Text="OUT · SHARED · —" FontSize="9.5"
+                            Foreground="{DynamicResource PhosDimBrush}" VerticalAlignment="Center"
+                            TextTrimming="CharacterEllipsis"/>
           </Grid>
         </Grid>
       </local:SquircleBorder>
