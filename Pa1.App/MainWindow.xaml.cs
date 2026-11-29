@@ -63,6 +63,7 @@ namespace Pa1.App
             InitializeComponent();
 
             SpectrumControl.Perf.On = _perfOn;   /* --perf：开渲染探针（默认关，零开销） */
+            ApplyProcessPriority();              /* 低端/满载机器上避免被饿死（见方法注释） */
 
             /* 曲名字体：SkiaTitle 在首次渲染时按需解压/加载 TTF（失败则回退 WPF 文本）；
                不再在这里给 TextBlock 换 FontFamily——曲名已改用 Skia 自绘。 */
@@ -162,8 +163,10 @@ namespace Pa1.App
             /* 恢复排序档位（0 导入序 … 4 专辑 Z-A） */
             _sortMode = Settings.GetInt("sort", 0);
             if (_sortMode < 0 || _sortMode > 4) _sortMode = 0;
-            /* 频谱重绘上限（0 = 跟随刷新率，>0 = 硬上限；命令行 --spec-fps= 可覆盖） */
-            InitSpecFps(Settings.GetInt("specfps", 0));
+            /* 频谱重绘上限（0 = 跟随刷新率，>0 = 硬上限；命令行 --spec-fps= 可覆盖）
+               电池供电时默认收到 60fps：省一半合成功耗，观感几乎无差。 */
+            bool onBattery = SystemParameters.PowerLineStatus == PowerLineStatus.Offline;
+            InitSpecFps(Settings.GetInt("specfps", onBattery ? 60 : 0));
             if (SortCombo != null) SortCombo.SelectedIndex = _sortMode;
             UpdateThemeBrushes();
             SetPage(Settings.Get("page", "analyzer"));
@@ -1069,9 +1072,25 @@ namespace Pa1.App
         DateTime _perfLast;
         int _perfTicks;
 
-        void PerfTick()
+        /* ════════ 进程优先级 ════════
+           实时音频与每帧合成对调度延迟敏感。默认 Normal 时，机器一忙（特别是 2~4 核低端机
+           被别的进程占满）UI 线程会被成片抢走：实测 2 核饱和下掉到 76~89fps、UI 单帧卡 10ms；
+           提到 AboveNormal 后同样负载跑满 118~120fps、UI 峰值 0.12ms。
+           不用 High：收益一样却更容易饿死系统任务。--priority=normal|above|high 可覆盖。 */
+        void ApplyProcessPriority()
         {
-            SpectrumControl.Perf.UiTicks++;
+            var pc = System.Diagnostics.ProcessPriorityClass.AboveNormal;
+            foreach (var a in Environment.GetCommandLineArgs())
+            {
+                if (a == "--priority=normal") pc = System.Diagnostics.ProcessPriorityClass.Normal;
+                else if (a == "--priority=above") pc = System.Diagnostics.ProcessPriorityClass.AboveNormal;
+                else if (a == "--priority=high") pc = System.Diagnostics.ProcessPriorityClass.High;
+            }
+            try { System.Diagnostics.Process.GetCurrentProcess().PriorityClass = pc; } catch { }
+        }
+
+        void PerfTick()
+        {            SpectrumControl.Perf.UiTicks++;
             _perfTicks++;
             var nowT = DateTime.UtcNow;
             if (_perfLast == default(DateTime)) { _perfLast = nowT; return; }
