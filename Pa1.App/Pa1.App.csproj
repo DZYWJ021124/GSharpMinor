@@ -55,6 +55,7 @@
   <ItemGroup>
     <Resource Include="Assets\Fonts\NotoSansSC-Regular.ttf" />
     <Resource Include="Assets\Fonts\NotoSansSC-Bold.ttf" />
+    <Resource Include="Assets\Fonts\NotoSansSC-SemiBold.ttf" />   <!-- 只含 ASCII：顶部音量读数用的中间字重，65KB -->
     <Resource Include="Assets\Fonts\NOTICE-NotoSansSC.txt" />
   </ItemGroup>
 
