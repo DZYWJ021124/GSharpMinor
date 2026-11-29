@@ -28,6 +28,20 @@ namespace Pa1.App
             try { timeBeginPeriod(1); } catch { }
             DispatcherUnhandledException += OnDispatcherUnhandled;
             AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandled;
+
+            /* --uifont=<Family>：临时替换 CJK 回退字体（对比字重观感用，必须在窗口创建前设）。
+               Pa1 Sans SC 只含拉丁/标点，中文走这里指定的系统字体。 */
+            foreach (var a in e.Args)
+            {
+                if (a != null && a.StartsWith("--uifont=", StringComparison.Ordinal))
+                {
+                    string fam = a.Substring("--uifont=".Length).Trim('"', ' ');
+                    fam = fam.Replace('_', ' ');       /* 字体名带空格时用下划线传参 */
+                    if (fam.Length > 0)
+                        Resources["UiFont"] = new System.Windows.Media.FontFamily(
+                            "/GSharpMinor;component/Assets/Fonts/#Pa1 Sans SC, " + fam);
+                }
+            }
             try
             {
                 File.AppendAllText(Path.Combine(Path.GetTempPath(), "gsharpminor-crash.log"),

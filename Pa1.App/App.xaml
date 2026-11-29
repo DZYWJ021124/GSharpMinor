@@ -6,6 +6,10 @@
     <!-- 界面字体：Pa1 Sans SC（Noto Sans SC 静态子集，OFL 1.1）。
          只含拉丁/标点/箭头/几何符号；中文按系统无衬线回退。频谱区文字由 Skia 自绘，不走这里。
          放在 Application 级：Window 自身的 FontFamily 属性在解析时就要能取到。 -->
-    <FontFamily x:Key="UiFont">/GSharpMinor;component/Assets/Fonts/#Pa1 Sans SC</FontFamily>
+    <!-- 显式指定 CJK 回退：Pa1 Sans SC 只含拉丁/标点/箭头，中文原来走 WPF 的隐式回退，
+         渲染出来比拉丁细一档（笔画窄、观感轻）。回退链只用免费可商用的开源字体：
+         MiSans（小米，OFL 友好许可）→ Noto Sans SC（OFL）→ 系统默认。
+         刻意不用微软雅黑：字重合适，但随系统分发的许可不允许这样指定使用。 -->
+    <FontFamily x:Key="UiFont">/GSharpMinor;component/Assets/Fonts/#Pa1 Sans SC, MiSans, Noto Sans SC</FontFamily>
   </Application.Resources>
 </Application>
