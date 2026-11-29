@@ -35,6 +35,11 @@
     <SolidColorBrush x:Key="TrackBgBrush" Color="#22241b"/>
     <SolidColorBrush x:Key="HoverBrush" Color="#1affff55"/>
     <SolidColorBrush x:Key="SelBrush" Color="#2e3dff85"/>
+    <!-- 音量条填充：磷光绿 → 琥珀的横向渐变（运行期按主题重写） -->
+    <LinearGradientBrush x:Key="VolFillBrush" StartPoint="0,0" EndPoint="1,0">
+      <GradientStop Color="#3dff85" Offset="0"/>
+      <GradientStop Color="#ffb340" Offset="1"/>
+    </LinearGradientBrush>
 
     <!-- ══ 文本模板（WPF 文本 + ClearType） ══
          窗口改为不透明（AllowTransparency=False），于是系统允许 ClearType 次像素抗锯齿，
@@ -332,7 +337,7 @@
                   <RepeatButton Command="{x:Static Slider.DecreaseLarge}" IsTabStop="False" Focusable="False">
                     <RepeatButton.Template>
                       <ControlTemplate TargetType="RepeatButton">
-                        <Border Height="4" CornerRadius="2" Background="{DynamicResource PhosDimBrush}" VerticalAlignment="Center" Margin="0,0,0,0"/>
+                        <Border Height="4" CornerRadius="2" Background="{DynamicResource VolFillBrush}" VerticalAlignment="Center" Margin="0,0,0,0"/>
                       </ControlTemplate>
                     </RepeatButton.Template>
                   </RepeatButton>

@@ -154,7 +154,23 @@ namespace Pa1.App
             if (TransportCard != null)
                 TransportCard.LayoutUpdated += (s2, e2) => AlignLevelMeter();
 
-            /* 音量面板：点面板外收起；窗口失活/被移动时也收起，免得"飘"在原地 */
+            /* --vol-popup：启动 1.2 秒后自动展开音量面板（供截图/自检用）
+               --vol-snap=<路径>：再把面板渲染成 PNG（Popup 是独立窗口，普通截图抓不到） */
+            string volSnap = null;
+            foreach (var a in Environment.GetCommandLineArgs())
+                if (a.StartsWith("--vol-snap=", StringComparison.Ordinal)) volSnap = a.Substring(11);
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "--vol-popup") >= 0 || volSnap != null)
+            {
+                var t2 = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1200) };
+                t2.Tick += (s2, e2) =>
+                {
+                    t2.Stop();
+                    ToggleVolPop();
+                    if (volSnap != null) SnapVolPop(volSnap);
+                };
+                t2.Start();
+            }
+
             PreviewMouseDown += Window_PreviewMouseDown;
             Deactivated += (s2, e2) => CloseVolPop();
             LocationChanged += (s2, e2) => CloseVolPop();
@@ -342,6 +358,10 @@ namespace Pa1.App
             SetRes("PhosBrush", T.WPhos);
             SetRes("PhosDimBrush", T.WPhosDim);
             SetRes("AmberBrush", T.WAmber);
+            /* 音量条填充：磷光绿 → 琥珀 的横向渐变（跟着主题走） */
+            var volGrad = new LinearGradientBrush(T.WPhos, T.WAmber, new Point(0, 0), new Point(1, 0));
+            volGrad.Freeze();
+            Resources["VolFillBrush"] = volGrad;
             /* 滚动条 thumb：Light=CLIP 琥珀、Dark=原磷光绿（用户指定，Dark 不改色） */
             SetRes("ScrollThumbBrush", ReferenceEquals(T, ThemePal.Dark) ? T.WPhosDim : T.WAmber);
             SetRes("TrackBgBrush", T.WTrackBg);
@@ -2041,6 +2061,26 @@ namespace Pa1.App
                 case Key.PageDown: delta = -10; return true;
             }
             return false;
+        }
+
+        /* 把面板内容渲染成 PNG（Popup 在独立窗口，PrintWindow 抓不到；自检用） */
+        void SnapVolPop(string path)
+        {
+            try
+            {
+                var el = VolPop != null ? VolPop.Child as FrameworkElement : null;
+                if (el == null || el.ActualWidth <= 0) return;
+                var dpi = VisualTreeHelper.GetDpi(el);
+                var rtb = new RenderTargetBitmap(
+                    (int)Math.Ceiling(el.ActualWidth * dpi.DpiScaleX),
+                    (int)Math.Ceiling(el.ActualHeight * dpi.DpiScaleY),
+                    dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
+                rtb.Render(el);
+                var enc = new System.Windows.Media.Imaging.PngBitmapEncoder();
+                enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(rtb));
+                using (var fs = System.IO.File.Create(path)) enc.Save(fs);
+            }
+            catch { }
         }
 
         void VolPanel_PreviewKeyDown(object s, KeyEventArgs e)
