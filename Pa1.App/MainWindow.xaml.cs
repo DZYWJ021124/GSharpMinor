@@ -66,6 +66,19 @@ namespace Pa1.App
             ApplyProcessPriority();              /* 低端/满载机器上避免被饿死（见方法注释） */
             InitComboSources();                  /* 量程 / 归一化 / 刷新上限下拉的选项 */
 
+            /* --opaque：切回不透明窗口，只为拿 ClearType（分层窗口系统不给次像素抗锯齿）。
+               代价：squircle 外轮廓没了（DWM 只支持圆形/直角），所以这只是实验开关。 */
+            if (_opaqueMode)
+            {
+                AllowsTransparency = false;
+                if (WinBg != null) WinBg.CornerRadius = new CornerRadius(0);
+                /* 注意：Skia 的 LCD 次像素渲染必须直接画到不透明表面；我们的文字是
+                   "透明位图 + 贴图"，开 LcdRenderText 只会被混成一团灰（实测梯度反而下降 16%），
+                   所以这里不开——ClearType 只有回到 WPF 文本渲染才拿得到。 */
+            }
+
+            /* 低 DPI 的字号补偿由 SkiaText.SizeBumpFor 按缩放自动处理，这里无需干预 */
+
             /* 曲名字体：SkiaTitle 在首次渲染时按需解压/加载 TTF（失败则回退 WPF 文本）；
                不再在这里给 TextBlock 换 FontFamily——曲名已改用 Skia 自绘。 */
 
@@ -81,7 +94,7 @@ namespace Pa1.App
                 ApplyWindowIcon();          /* 句柄就绪后才会真正下发 HICON */
                 /* 分层窗口（AllowsTransparency=True）：窗口轮廓由 WinBg 的 SquircleBorder
                    连续曲率圆角自己画，DWM 不参与裁角（pref=1 保证不会被系统再圆一次）。 */
-                int pref = 1;
+                int pref = _opaqueMode ? 2 : 1;   /* --opaque：交给 DWM 圆角；否则不裁角 */
                 int hr = DwmSetWindowAttribute(_hwnd, 33 /*DWMWA_WINDOW_CORNER_PREFERENCE*/, ref pref, 4);
                 QueueDisplayUpdate();
                 try
@@ -1156,6 +1169,7 @@ namespace Pa1.App
         bool _grabValid;            /* _dragArmAt 里存着本次按下的抓握点 */
         POINTAPI _dragArmAt;
         readonly bool _traceWindow = Environment.GetCommandLineArgs().Contains("--window-trace");
+        readonly bool _opaqueMode = Array.IndexOf(Environment.GetCommandLineArgs(), "--opaque") >= 0;
 
         /* --perf：每秒把帧率与频谱各段耗时写进 %TEMP%\GSharpMinor-perf.log（平时零开销） */
         readonly bool _perfOn = Array.IndexOf(Environment.GetCommandLineArgs(), "--perf") >= 0;

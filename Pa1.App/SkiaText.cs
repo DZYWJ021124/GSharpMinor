@@ -81,6 +81,15 @@ namespace Pa1.App
 
         const double PadDip = 1.5;
 
+        /* LCD（次像素）文字：只有目标表面是不透明窗口时才正确。
+           分层窗口下 DWM 用 alpha 混合，次像素条纹会被混成彩边，所以默认关闭；
+           由 MainWindow 在 --opaque 模式下置真。 */
+        /* 100%/125% 上把字号整体 +1px：96 DPI 时 9~10.5px 的字点阵太少，再加灰度 AA，
+           笔画永远只能摊在 1~2 列之间，显得发虚。+1px 后每根竖笔画至少占满一整列，
+           辨识度提升远大于"少 1px 面积"的损失（实测歌单行 9.5→10.5px 明显更清楚）。
+           200% 已经够清楚，保持原字号不动。 */
+        internal static double SizeBumpFor(double scale) { return scale < 1.35 ? 1.0 : 0.0; }
+
         BitmapSource _bitmap;
         Size _dipSize;
         Size _bmpSize;
@@ -296,7 +305,7 @@ namespace Pa1.App
             /* 省略号：先按整串量宽，超宽则二分前缀 + "…" */
             if (trimming != TextTrimming.None && !double.IsInfinity(availDip))
             {
-                double full = MeasureParts(parts, size * scale);
+                double full = MeasureParts(parts, size * scale, CrispAt(scale));
                 if (full > availPx)
                 {
                     string src = text;
@@ -305,7 +314,7 @@ namespace Pa1.App
                     {
                         int mid = (lo + hi + 1) / 2;
                         var cand = SplitRuns(primary, src.Substring(0, mid) + "…");
-                        if (MeasureParts(cand, size * scale) <= availPx) lo = mid; else hi = mid - 1;
+                        if (MeasureParts(cand, size * scale, CrispAt(scale)) <= availPx) lo = mid; else hi = mid - 1;
                     }
                     parts = SplitRuns(primary, lo > 0 ? src.Substring(0, lo) + "…" : "…");
                 }
@@ -318,7 +327,9 @@ namespace Pa1.App
                 {
                     paint.Typeface = p.Key;
                     paint.TextSize = (float)(size * scale);
-                    paint.SubpixelText = true;
+                    /* 与绘制保持完全相同的定位参数（见 Build）：低 DPI 下关次像素定位，
+                       量出来的宽度才等于画出来的宽度 */
+                    paint.SubpixelText = !CrispAt(scale);
                     paint.IsAntialias = true;
                     paint.HintingLevel = SKPaintHinting.NoHinting;
                     var fm = paint.FontMetrics;
@@ -334,7 +345,7 @@ namespace Pa1.App
                 {
                     paint.Typeface = primary;
                     paint.TextSize = (float)(size * scale);
-                    paint.SubpixelText = true;
+                    paint.SubpixelText = !CrispAt(scale);
                     var fm = paint.FontMetrics;
                     asc = Math.Max(0, -fm.Ascent);
                     desc = Math.Max(0, fm.Descent);
@@ -352,12 +363,17 @@ namespace Pa1.App
             return lay;
         }
 
-        static double MeasureParts(List<KeyValuePair<SKTypeface, string>> parts, double textSizePx)
+        /* 低 DPI（100%/125%）关掉次像素定位：字形起点落在整像素上，竖笔画才是实的。
+           关键：排版与绘制必须用同一个取值，否则量出来的宽度和画出来的位置对不上，
+           行内字距会被挤歪（实测 1x 下 "NATIVE BUILD" 会被压成 "NATNE BUILD"）。 */
+        static bool CrispAt(double scale) { return scale < 1.35; }
+
+        static double MeasureParts(List<KeyValuePair<SKTypeface, string>> parts, double textSizePx, bool crisp)
         {
             double w = 0;
             using (var paint = new SKPaint())
             {
-                paint.SubpixelText = true;
+                paint.SubpixelText = !crisp;
                 paint.IsAntialias = true;
                 paint.HintingLevel = SKPaintHinting.NoHinting;
                 paint.TextSize = (float)textSizePx;
@@ -375,7 +391,7 @@ namespace Pa1.App
             _lastAvail = availDip;
             double scale = Scale;
             string text = Text ?? "";
-            double size = FontSize > 0 ? FontSize : 12.0;
+            double size = (FontSize > 0 ? FontSize : 12.0) + SizeBumpFor(scale);
             bool bold = FontWeight.ToOpenTypeWeight() >= 600;
             Color color = ColorOf(Foreground);
 
@@ -422,18 +438,18 @@ namespace Pa1.App
                     return;
                 }
 
-                /* 100% 缩放时打开轻微 hinting：只把竖直笔画吸附像素栅格，不做整体变形；
-                   同时关掉次像素定位（advance 取整），否则 1x 下字形永远跨在像素缝上。 */
-                bool lowDpi = scale < 1.35;
-
+                /* 一律「不 hinting + 分数步进定位」：排版(Compose)与绘制必须用同一套参数，
+                   否则量出来的宽度和画出来的位置对不上，字形间距会被挤歪（实测 1x 下
+                   "NATIVE BUILD" 会被压成 "NATNE BUILD"）。1x 偏软的问题改由覆盖率伽马补偿，
+                   见 ToBitmapSource 的 AlphaGamma。 */
                 using (var bmp = new SKBitmap(pw, ph, SKColorType.Bgra8888, SKAlphaType.Premul))
                 using (var canvas = new SKCanvas(bmp))
                 using (var paint = new SKPaint())
                 {
                     paint.IsAntialias = true;
-                    paint.SubpixelText = !lowDpi;
-                    paint.LcdRenderText = false;
-                    paint.HintingLevel = lowDpi ? SKPaintHinting.Slight : SKPaintHinting.NoHinting;
+                    paint.SubpixelText = !CrispAt(scale);   /* 与 Compose/MeasureParts 同一套参数 */
+                    paint.LcdRenderText = false;   /* 透明位图里做次像素只会被混成灰，见注释 */
+                    paint.HintingLevel = SKPaintHinting.NoHinting;   /* hinting 会变形字形，不用 */
                     paint.TextSize = (float)(size * scale);
                     paint.Style = SKPaintStyle.Fill;
                     paint.StrokeWidth = 1;
@@ -449,7 +465,7 @@ namespace Pa1.App
                         x += r.Advance;
                     }
 
-                    _bitmap = ToBitmapSource(bmp, scale);
+                    _bitmap = ToBitmapSource(bmp, scale, color);
                     /* 位图 DIP 尺寸 = 像素数/scale（1:1 物理像素贴图，避免重采样发糊） */
                     _bmpSize = new Size(pw / scale, ph / scale);
                 }
@@ -461,11 +477,43 @@ namespace Pa1.App
             }
         }
 
-        static BitmapSource ToBitmapSource(SKBitmap bmp, double scale)
+        /* 覆盖率伽马（stem darkening）：Skia 把覆盖率当线性 alpha 混合，0.5 覆盖度的像素
+           直接混成 50% 亮度；而显示器与人眼都是非线性的，于是亮字暗底看起来偏细、发虚。
+           这里对覆盖率做一次 a^0.8 的补偿，把「部分覆盖」的边缘往实里推一档——
+           1x 小字号靠它补墨量（保持字形不变形，比 hinting 安全）。 */
+        const double AlphaGamma = 0.80;
+        static byte[] _gammaLut;
+
+        static byte GammaOf(byte a)
+        {
+            if (_gammaLut == null)
+            {
+                var lut = new byte[256];
+                for (int i = 0; i < 256; i++)
+                    lut[i] = (byte)Math.Round(255.0 * Math.Pow(i / 255.0, AlphaGamma));
+                _gammaLut = lut;
+            }
+            return _gammaLut[a];
+        }
+
+        static BitmapSource ToBitmapSource(SKBitmap bmp, double scale, Color color)
         {
             int w = bmp.Width, h = bmp.Height, stride = bmp.RowBytes;
             var buffer = new byte[stride * h];
             Marshal.Copy(bmp.GetPixels(), buffer, 0, buffer.Length);
+
+            /* 单色文字：按覆盖率重算预乘值（BGRA 顺序），比按比例缩放更精确、也不怕 a=0 */
+            for (int i = 0; i + 3 < buffer.Length; i += 4)
+            {
+                byte a = buffer[i + 3];
+                if (a == 0) continue;
+                byte a2 = GammaOf(a);
+                buffer[i] = (byte)(color.B * a2 / 255);
+                buffer[i + 1] = (byte)(color.G * a2 / 255);
+                buffer[i + 2] = (byte)(color.R * a2 / 255);
+                buffer[i + 3] = a2;
+            }
+
             double dpi = 96.0 * scale;
             BitmapSource bs = BitmapSource.Create(w, h, dpi, dpi, PixelFormats.Pbgra32, null, buffer, stride);
             bs.Freeze();

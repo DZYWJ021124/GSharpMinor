@@ -57,6 +57,15 @@
                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
     </DataTemplate>
 
+    <!-- 下拉选中项（超宽省略号版）：设备名长短不一，太宽就用 … 裁掉，别把右侧箭头挤没 -->
+    <DataTemplate x:Key="SkiaCaptionTrim">
+      <local:SkiaText Text="{Binding}"
+                      FontSize="{Binding Path=(TextElement.FontSize), RelativeSource={RelativeSource Self}}"
+                      Foreground="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource Self}}"
+                      TextTrimming="CharacterEllipsis"
+                      HorizontalAlignment="Left" VerticalAlignment="Center"/>
+    </DataTemplate>
+
     <!-- ══ 页签 ══ -->
     <Style x:Key="TabBtn" TargetType="Button">
       <Setter Property="Background" Value="Transparent"/>
@@ -406,8 +415,8 @@
                 </ToggleButton.Template>
               </ToggleButton>
               <ContentPresenter x:Name="ContentSite" Content="{TemplateBinding SelectionBoxItem}"
-                                ContentTemplate="{StaticResource SkiaCaption}"
-                                Margin="10,8,26,8" VerticalAlignment="Center"
+                                ContentTemplate="{StaticResource SkiaCaptionTrim}"
+                                Margin="10,8,20,8" VerticalAlignment="Center"
                                 HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                 TextElement.Foreground="{DynamicResource TextBrush}"/>
               <Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}"
@@ -661,9 +670,11 @@
           <!-- 电平 / 音量 / 输出 -->
           <Grid Grid.Row="2">
             <Grid.ColumnDefinitions>
+              <!-- 电平 33% / 音量 17% / 输出 50%：输出列要塞「设备名 + DSD + Exclusive」，
+                   设备名动辄十几个字符，2* 时放不下（1080p 下会被裁成 MOONRIVE…） -->
               <ColumnDefinition Width="2*"/>
               <ColumnDefinition Width="*"/>
-              <ColumnDefinition Width="2*"/>
+              <ColumnDefinition Width="3*"/>
             </Grid.ColumnDefinitions>
 
             <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,20,0">
@@ -692,8 +703,9 @@
                 <Button x:Name="BtnDsdOut" Content="DSD · DoP" Click="BtnDsdOut_Click"
                         Style="{StaticResource TxtBtn}" DockPanel.Dock="Right" Margin="8,0,0,0" Padding="10,9"
                         ToolTip="DSD 输出模式：DoP / Native 位流 / PCM 软解（点击循环）"/>
+                <!-- 设备名（如 MOONRIVER 3）长短不一：超宽用省略号裁掉，不挤掉箭头 -->
                 <ComboBox x:Name="DevCombo" SelectionChanged="DevCombo_SelectionChanged"
-                          Style="{StaticResource DevCombo}"/>
+                          Style="{StaticResource DevCombo}" ToolTip="输出设备"/>
               </DockPanel>
               <local:SkiaText x:Name="ChainReadout" Text="OUT · SHARED · —" FontSize="9.5"
                               Foreground="{DynamicResource PhosDimBrush}" Margin="0,9,0,0" TextTrimming="CharacterEllipsis"/>
