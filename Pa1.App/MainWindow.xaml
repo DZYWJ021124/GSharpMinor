@@ -548,10 +548,10 @@
                 <!-- 数字与单位分开：数字进固定宽度框（右对齐），"dB" 是常驻标签。
                      这样整串再长也不会把字符裁掉（之前 Width=56 把 B 截了一半），
                      总宽也不会随数值跳动。彩色小字用灰度抗锯齿，避免 ClearType 彩边。 -->
-                <TextBlock x:Name="VolDb" Text="-1.9" FontSize="13" FontWeight="Bold" VerticalAlignment="Center"
-                           Foreground="{DynamicResource PhosBrush}" Width="40" TextAlignment="Right"
+                <TextBlock x:Name="VolDb" Text="-1.9" FontSize="14" VerticalAlignment="Center"
+                           Foreground="{DynamicResource PhosBrush}" Width="42" TextAlignment="Right"
                            TextOptions.TextRenderingMode="Grayscale"/>
-                <TextBlock Text="dB" FontSize="13" FontWeight="Bold" VerticalAlignment="Center" Margin="3,0,0,0"
+                <TextBlock Text="dB" FontSize="14" VerticalAlignment="Center" Margin="3,0,0,0"
                            Foreground="{DynamicResource PhosBrush}"
                            TextOptions.TextRenderingMode="Grayscale"/>
                 <TextBlock x:Name="VolDbCaret" Text="▾" FontSize="10.5" VerticalAlignment="Center"
