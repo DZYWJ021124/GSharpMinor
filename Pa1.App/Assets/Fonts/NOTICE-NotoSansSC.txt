@@ -1,0 +1,20 @@
+Noto Sans SC — NOTICE
+
+Family:  Noto Sans SC (Regular 400 / Bold 700, static instances taken from
+         Noto Sans SC VF and subset to the glyph ranges this app needs:
+         Latin, Latin-1 Supplement, general punctuation, currency, letterlike,
+         arrows, math, enclosed alphanumerics, geometric shapes, misc symbols,
+         CJK symbols/punctuation, CJK Unified Ideographs, CJK compatibility
+         forms, halfwidth/fullwidth forms.)
+Source:  https://fonts.google.com/noto/specimen/Noto+Sans+SC
+         https://github.com/notofonts/noto-cjk
+
+Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name
+"Source". Noto is a trademark of Google Inc.
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+The full license text is reproduced in OFL.txt in this same folder, and is also
+available with a FAQ at: https://scripts.sil.org/OFL
+
+The font is embedded in this application to render its user interface; it is
+not sold, sublicensed or distributed as a standalone font product.

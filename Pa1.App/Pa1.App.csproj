@@ -48,14 +48,14 @@
     <Resource Include="Assets\Fonts\OFL.txt" />
   </ItemGroup>
 
-  <!-- 界面字体 MiSans（小米，Regular 330 / Bold 630 两档静态面）：
-       拉丁 + 中文同一套，字重与设计一致，不再依赖系统 CJK 回退。
-       频谱区文字由 Skia 自绘，不经过这里。
-       许可见 Assets/Fonts/MiSans-LICENSE.txt（要求在软件内注明使用了 MiSans）。 -->
+  <!-- 界面字体 Noto Sans SC（SIL OFL 1.1，允许内嵌分发）：
+       由系统 Noto Sans SC VF 实例化出 400/700 两档静态面，并子集到界面实际需要的
+       字符范围（拉丁 + CJK 基本区 + 标点/符号，去掉假名与韩文音节），两档共约 14MB。
+       频谱区文字由 Skia 自绘，不经过这里。 -->
   <ItemGroup>
-    <Resource Include="Assets\Fonts\MiSans-Regular.otf" />
-    <Resource Include="Assets\Fonts\MiSans-Bold.otf" />
-    <Resource Include="Assets\Fonts\MiSans-LICENSE.txt" />
+    <Resource Include="Assets\Fonts\NotoSansSC-Regular.ttf" />
+    <Resource Include="Assets\Fonts\NotoSansSC-Bold.ttf" />
+    <Resource Include="Assets\Fonts\NOTICE-NotoSansSC.txt" />
   </ItemGroup>
 
   <!-- 阅读面字体 Pa1 Serif SC：由 scripts/make_font.py 生成（wght 700 静态实例，

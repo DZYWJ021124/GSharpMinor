@@ -3,11 +3,12 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              StartupUri="MainWindow.xaml">
   <Application.Resources>
-    <!-- 界面字体：MiSans（小米，Regular 330 / Bold 630 两档打进包内）。
-         拉丁与中文同一套字体，字重观感一致，不再依赖系统 CJK 回退；
-         生僻字/未覆盖符号由 WPF 自动继续回退到系统字体。
-         许可见 Assets/Fonts/MiSans-LICENSE.txt（要求在软件内注明使用了 MiSans）。
+    <!-- 界面字体：Noto Sans SC（SIL OFL 1.1，可内嵌分发）。
+         Regular 400 / Bold 700 两档打进包内并子集到界面所需的字符范围；
+         拉丁与中文同族，字重观感一致，不再依赖系统 CJK 回退。
+         未覆盖的字符（假名/韩文/生僻扩展区）由 WPF 自动继续回退到系统字体。
+         许可见 Assets/Fonts/NOTICE-NotoSansSC.txt 与 OFL.txt。
          放在 Application 级：Window 自身的 FontFamily 属性在解析时就要能取到。 -->
-    <FontFamily x:Key="UiFont">/GSharpMinor;component/Assets/Fonts/#MiSans</FontFamily>
+    <FontFamily x:Key="UiFont">/GSharpMinor;component/Assets/Fonts/#Noto Sans SC</FontFamily>
   </Application.Resources>
 </Application>
