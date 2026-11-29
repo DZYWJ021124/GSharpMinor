@@ -175,6 +175,9 @@ namespace Pa1.App
             Deactivated += (s2, e2) => CloseVolPop();
             LocationChanged += (s2, e2) => CloseVolPop();
 
+            /* 设备拔出提示条：10 秒后自动收起（一次性通知，不该长期占着频谱区） */
+            _devLostTimer.Tick += (s2, e2) => HideDevLost();
+
             RefreshDevList();
 
             /* --test-dev-lost：4 秒后模拟"当前设备被拔出"，用来验证暂停 + 提示（不用真拔线） */
@@ -982,8 +985,10 @@ namespace Pa1.App
             bool isCurrent = sel != null && !string.IsNullOrEmpty(sel.Id)
                           && string.Equals(sel.Id, id, StringComparison.OrdinalIgnoreCase);
 
-            /* 不是当前在用的设备：只让设备列表跟着刷新，不动播放 */
-            if (!isCurrent && lostLabel == null) return;
+            /* 只有"当前正在用的那台"被拔才暂停并提示。
+               其它端点（比如切换分辨率时 HDMI 音频掉一下）只刷新列表，不打扰播放，
+               也不弹提示条——之前就是这里条件写松了，提示条会一直挂在界面上。 */
+            if (!isCurrent) return;
 
             bool wasPlaying = _eng.IsPlaying;
             if (wasPlaying) _eng.Pause();          /* 真静音，位置保留 → 换回设备按播放续播 */
@@ -1005,12 +1010,19 @@ namespace Pa1.App
             if (DevLostText == null || DevLostBanner == null) return;
             DevLostText.Text = msg;
             DevLostBanner.Visibility = Visibility.Visible;
+            /* 10 秒后自动收起：提示条是"一次性通知"，不该长期占着频谱区 */
+            _devLostTimer.Stop();
+            _devLostTimer.Start();
         }
 
         void HideDevLost()
         {
+            _devLostTimer.Stop();
             if (DevLostBanner != null) DevLostBanner.Visibility = Visibility.Collapsed;
         }
+
+        /* 提示条自动收起用的计时器（10 秒） */
+        readonly DispatcherTimer _devLostTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
 
         void BtnPrev_Click(object s, RoutedEventArgs e) { Step(-1, false); }
         void BtnNext_Click(object s, RoutedEventArgs e) { Step(1, false); }

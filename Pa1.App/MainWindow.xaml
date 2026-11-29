@@ -545,8 +545,10 @@
             <Border x:Name="VolDbBtn" Background="Transparent" Cursor="Hand" Padding="4,2,2,2"
                     Margin="0,0,0,0" MouseLeftButtonDown="VolDbBtn_MouseDown">
               <StackPanel Orientation="Horizontal">
-                <TextBlock x:Name="VolDb" Text="-1.9 dB" FontSize="12.5" VerticalAlignment="Center"
-                           Foreground="{DynamicResource PhosBrush}" Width="52" TextAlignment="Right"/>
+                <!-- 彩色小字用灰度抗锯齿：ClearType 的次像素彩边叠在绿色笔画上会显成"描边" -->
+            <TextBlock x:Name="VolDb" Text="-1.9 dB" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"
+                           Foreground="{DynamicResource PhosBrush}" Width="56" TextAlignment="Right"
+                           TextOptions.TextRenderingMode="Grayscale"/>
                 <TextBlock x:Name="VolDbCaret" Text="▾" FontSize="10.5" VerticalAlignment="Center"
                            Foreground="{DynamicResource PhosBrush}" Margin="5,0,0,0"/>
               </StackPanel>
