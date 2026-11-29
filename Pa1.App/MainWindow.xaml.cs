@@ -64,6 +64,7 @@ namespace Pa1.App
 
             SpectrumControl.Perf.On = _perfOn;   /* --perf：开渲染探针（默认关，零开销） */
             ApplyProcessPriority();              /* 低端/满载机器上避免被饿死（见方法注释） */
+            InitComboSources();                  /* 量程 / 归一化 / 刷新上限下拉的选项 */
 
             /* 曲名字体：SkiaTitle 在首次渲染时按需解压/加载 TTF（失败则回退 WPF 文本）；
                不再在这里给 TextBlock 换 FontFamily——曲名已改用 Skia 自绘。 */
@@ -581,18 +582,57 @@ namespace Pa1.App
             _specTickTs = 0;
         }
 
-        string SpecFpsLabel()
+        /* ════════ 下拉：量程 / 归一化 / 刷新上限 ════════
+           三者原来都是"点击轮换"的按钮，现在改成统一的下拉（传输台上只剩走带与播放模式）。
+           选项与取值一一对应；SyncRangeNormFps 负责把程序状态（含快捷键改动）回写到下拉，
+           期间用 _syncingCombos 抑制 SelectionChanged，避免自激。 */
+        static readonly string[] RangeLabels = { "Range · -60dB", "Range · -72dB", "Range · -96dB" };
+        static readonly string[] NormLabels = { "NORM · OFF", "NORM · ON" };
+        static readonly string[] FpsLabels = { "FPS · 30", "FPS · 60", "FPS · 90", "FPS · 120", "FPS · MAX" };
+        bool _syncingCombos;
+
+        void InitComboSources()
         {
-            return _specCap > 0 ? "FPS · " + _specCap : "FPS · MAX";
+            if (RangeCombo == null) return;
+            RangeCombo.ItemsSource = RangeLabels;
+            NormCombo.ItemsSource = NormLabels;
+            FpsCombo.ItemsSource = FpsLabels;
+            SyncRangeNormFps();
         }
 
-        void BtnFps_Click(object s, RoutedEventArgs e)
+        void SyncRangeNormFps()
         {
-            int idx = Array.IndexOf(SpecFpsOptions, _specCap);
-            if (idx < 0) idx = 0;
-            idx = (idx + 1) % SpecFpsOptions.Length;      /* 30 → 60 → 90 → 120 → 不限 → 30 */
-            InitSpecFps(SpecFpsOptions[idx]);
-            if (BtnFps != null) BtnFps.Content = SpecFpsLabel();
+            if (RangeCombo == null) return;
+            _syncingCombos = true;
+            try
+            {
+                int ri = Array.IndexOf(DbRanges, AnalyzerMath.DbFloor);
+                RangeCombo.SelectedIndex = ri < 0 ? DbRanges.Length - 1 : ri;
+                NormCombo.SelectedIndex = (_eng != null && _eng.NormOn) ? 1 : 0;
+                int fi = Array.IndexOf(SpecFpsOptions, _specCap);
+                FpsCombo.SelectedIndex = fi < 0 ? SpecFpsOptions.Length - 1 : fi;
+            }
+            finally { _syncingCombos = false; }
+        }
+
+        void RangeCombo_SelectionChanged(object s, SelectionChangedEventArgs e)
+        {
+            if (_syncingCombos || RangeCombo.SelectedIndex < 0) return;
+            ApplyDbFloor(DbRanges[RangeCombo.SelectedIndex]);
+        }
+
+        void NormCombo_SelectionChanged(object s, SelectionChangedEventArgs e)
+        {
+            if (_syncingCombos || NormCombo.SelectedIndex < 0) return;
+            _eng.SetNorm(NormCombo.SelectedIndex == 1);
+            SyncUI();
+            Persist();
+        }
+
+        void FpsCombo_SelectionChanged(object s, SelectionChangedEventArgs e)
+        {
+            if (_syncingCombos || FpsCombo.SelectedIndex < 0) return;
+            InitSpecFps(SpecFpsOptions[FpsCombo.SelectedIndex]);
             if (SpecView != null) SpecView.InvalidateVisual();
             Persist();
         }
@@ -773,14 +813,12 @@ namespace Pa1.App
             BtnExclusive.Content = _eng.DevSvc.ExclusiveOn ? "Exclusive · ON" : "Exclusive · OFF";
             BtnDsdOut.Content = _eng.DsdMode == "native" ? "DSD · Native"
                               : _eng.DsdMode == "pcm" ? "DSD · PCM" : "DSD · DoP";
-            BtnNorm.Content = _eng.NormOn ? "NORM · ON" : "NORM · OFF";
             /* 主题字样：显示当前主题；Light=CLIP 琥珀色，Dark=SIG 磷光绿 */
             bool isDark = ReferenceEquals(T, ThemePal.Dark);
             BtnTheme.Content = isDark ? "Dark" : "Light";
             BtnTheme.SetResourceReference(ForegroundProperty, isDark ? "PhosBrush" : "AmberBrush");
             BtnMode.Content = _pl.Mode.Label;
-            BtnRange.Content = "Range · " + (int)AnalyzerMath.DbFloor + "dB";
-            if (BtnFps != null) BtnFps.Content = SpecFpsLabel();
+            SyncRangeNormFps();     /* 量程 / 归一化 / 刷新上限：下拉回写（含快捷键改动的路径） */
 
             if (_eng.Error != null) ChainReadout.Text += "  ·  " + _eng.Error;
         }
@@ -809,13 +847,18 @@ namespace Pa1.App
             Persist();
         }
 
-        /* ════════ 频谱量程：-60 / -72 / -96 三档循环（-96 = 16bit 理论底噪） ════════ */
+        /* ════════ 频谱量程：-60 / -72 / -96 三档（下拉选择；R 键仍可循环） ════════ */
         static readonly double[] DbRanges = { -60, -72, -96 };
 
         void BtnRange_Click(object s, RoutedEventArgs e)
         {
-            int idx = System.Array.IndexOf(DbRanges, AnalyzerMath.DbFloor);
-            AnalyzerMath.DbFloor = DbRanges[(idx + 1) % DbRanges.Length];
+            int idx = Array.IndexOf(DbRanges, AnalyzerMath.DbFloor);
+            ApplyDbFloor(DbRanges[(idx + 1) % DbRanges.Length]);
+        }
+
+        void ApplyDbFloor(double db)
+        {
+            AnalyzerMath.DbFloor = db;
             /* 抬档（-96→-60）时把低于新下限的柱条/峰值立即钳下来，防画到基线以下 */
             float f = (float)AnalyzerMath.DbFloor;
             var d = SpecView.Disp; var pk = SpecView.Peak;

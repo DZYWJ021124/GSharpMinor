@@ -547,7 +547,18 @@
                           Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0"/>
         </StackPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-          <Button x:Name="BtnAdd" Content="+ Add Files" Click="BtnAdd_Click" Style="{StaticResource TxtBtn}"/>
+          <!-- 频谱量程 / 响度归一化 / 刷新上限：下拉选择（原来是传输台上的点击轮换按钮） -->
+          <ComboBox x:Name="RangeCombo" Style="{StaticResource DevCombo}" Width="122"
+                    VerticalAlignment="Center" SelectionChanged="RangeCombo_SelectionChanged"
+                    ToolTip="频谱量程下限（R 键循环）"/>
+          <ComboBox x:Name="NormCombo" Style="{StaticResource DevCombo}" Width="112" Margin="10,0,0,0"
+                    VerticalAlignment="Center" SelectionChanged="NormCombo_SelectionChanged"
+                    ToolTip="响度归一化：目标 -18 LUFS（ReplayGain 标签优先，缺失自动扫描；N 键开关）"/>
+          <ComboBox x:Name="FpsCombo" Style="{StaticResource DevCombo}" Width="108" Margin="10,0,0,0"
+                    VerticalAlignment="Center" SelectionChanged="FpsCombo_SelectionChanged"
+                    ToolTip="频谱刷新上限：30 / 60 / 90 / 120 / 不限（越低越省电）"/>
+          <Button x:Name="BtnAdd" Content="+ Add Files" Click="BtnAdd_Click" Style="{StaticResource TxtBtn}"
+                  Margin="10,0,0,0"/>
           <Button x:Name="BtnAddFolder" Content="+ Add Folder" Click="BtnAddFolder_Click"
                   Style="{StaticResource TxtBtn}" Margin="10,0,0,0"/>
         </StackPanel>
@@ -629,12 +640,6 @@
             <Rectangle Width="1" Fill="{DynamicResource LineBrush}" Margin="16,4,16,4"/>
             <Button x:Name="BtnMode" Content="Order" Click="BtnMode_Click" Style="{StaticResource TxtBtn}"
                     ToolTip="播放模式"/>
-            <Button x:Name="BtnRange" Content="Range · -96dB" Click="BtnRange_Click" Style="{StaticResource TxtBtn}"
-                    Margin="10,0,0,0" ToolTip="频谱量程下限（R 循环切换）"/>
-            <Button x:Name="BtnNorm" Content="NORM · OFF" Click="BtnNorm_Click" Style="{StaticResource TxtBtn}"
-                    Margin="10,0,0,0" ToolTip="响度归一化：目标 -18 LUFS（ReplayGain 标签优先，缺失自动扫描；N 键开关）"/>
-            <Button x:Name="BtnFps" Content="FPS · MAX" Click="BtnFps_Click" Style="{StaticResource TxtBtn}"
-                    Margin="10,0,0,0" ToolTip="频谱刷新上限：30 / 60 / 90 / 120 / 不限（点击循环；越低越省电）"/>
           </StackPanel>
 
           <!-- 电平 / 音量 / 输出 -->
