@@ -12,7 +12,7 @@
         Background="{DynamicResource BgBrush}" AllowsTransparency="False" WindowStartupLocation="CenterScreen"
         WindowStyle="None" ResizeMode="CanResize" StateChanged="Win_StateChanged"
         FontFamily="{StaticResource UiFont}" UseLayoutRounding="True"
-        TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType"
+        TextOptions.TextRenderingMode="ClearType"
         AllowDrop="True" DragOver="Win_DragOver" Drop="Win_Drop">
   <!-- 自绘窗口外观：无系统标题栏/边框；WindowChrome 保留原生缩放、贴边与最大化工作区行为。 -->
   <WindowChrome.WindowChrome>

@@ -71,6 +71,7 @@ namespace Pa1.App
                连续曲率的 squircle 需要分层窗口，与 ClearType 互斥，按要求取 ClearType。 */
             AllowsTransparency = false;
             if (WinBg != null) WinBg.CornerRadius = new CornerRadius(0);
+            ApplyTextMode();
 
             /* 曲名字体：SkiaTitle 在首次渲染时按需解压/加载 TTF（失败则回退 WPF 文本）；
                不再在这里给 TextBlock 换 FontFamily——曲名已改用 Skia 自绘。 */
@@ -1281,6 +1282,35 @@ namespace Pa1.App
            被别的进程占满）UI 线程会被成片抢走：实测 2 核饱和下掉到 76~89fps、UI 单帧卡 10ms；
            提到 AboveNormal 后同样负载跑满 118~120fps、UI 峰值 0.12ms。
            不用 High：收益一样却更容易饿死系统任务。--priority=normal|above|high 可覆盖。 */
+        /* 文本排版模式随 DPI 走：
+             · 100% / 125%：Display —— GDI 兼容度量 + 笔画吸附整像素，小字最锐；
+             · 150% 以上（4K@150%/200%）：Ideal —— Display 的吸附在高 DPI 下会让竖笔画
+               忽粗忽细（1px vs 2px 交替），看着像锯齿；Ideal 按连续坐标排布，笔画宽度均匀，
+               配合 ClearType 在 21px+ 的字上明显更干净。
+           --textmode=display|ideal 可强制覆盖（用于现场对比）。 */
+        void ApplyTextMode()
+        {
+            var mode = TextFormattingMode.Display;
+            try
+            {
+                double scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+                if (scale >= 1.5) mode = TextFormattingMode.Ideal;
+            }
+            catch { }
+            foreach (var a in Environment.GetCommandLineArgs())
+            {
+                if (a == "--textmode=display") mode = TextFormattingMode.Display;
+                else if (a == "--textmode=ideal") mode = TextFormattingMode.Ideal;
+            }
+            TextOptions.SetTextFormattingMode(this, mode);
+        }
+
+        protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
+        {
+            base.OnDpiChanged(oldDpi, newDpi);
+            ApplyTextMode();       /* 拖到另一块不同缩放的显示器时重新选模式 */
+        }
+
         void ApplyProcessPriority()
         {
             var pc = System.Diagnostics.ProcessPriorityClass.AboveNormal;
