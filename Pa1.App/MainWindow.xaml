@@ -367,7 +367,7 @@
       <Setter Property="Background" Value="{DynamicResource Panel2Brush}"/>
       <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
       <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
-      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="FontSize" Value="10.5"/>
       <Setter Property="ItemTemplate" Value="{StaticResource SkiaCaption}"/>
       <!-- 选中项默认左对齐（设备 / 排序沿用它）；导入行的三个字段下拉改成居中 -->
       <Setter Property="HorizontalContentAlignment" Value="Left"/>
@@ -381,7 +381,7 @@
                 <ToggleButton.Template>
                   <ControlTemplate TargetType="ToggleButton">
                     <Border x:Name="bd" Background="{DynamicResource Panel2Brush}" BorderBrush="{DynamicResource LineBrush}"
-                            BorderThickness="1" CornerRadius="3" Padding="10,8">
+                            BorderThickness="1" CornerRadius="3" Padding="9,6">
                       <Grid>
                         <Grid.ColumnDefinitions>
                           <ColumnDefinition Width="*"/>
@@ -404,7 +404,7 @@
               </ToggleButton>
               <ContentPresenter x:Name="ContentSite" Content="{TemplateBinding SelectionBoxItem}"
                                 ContentTemplate="{StaticResource SkiaCaptionTrim}"
-                                Margin="10,8,20,8" VerticalAlignment="Center"
+                                Margin="9,6,12,6" VerticalAlignment="Center"
                                 HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                 TextElement.Foreground="{DynamicResource TextBrush}"/>
               <Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}"
@@ -570,15 +570,15 @@
           <!-- 频谱量程 / 响度归一化 / 刷新上限：下拉选择（原来是传输台上的点击轮换按钮）
                三个等宽、文字居中并整体左移约 8px（右侧留出箭头的位置）——纯几何居中时
                箭头会把视觉重心拽到右边，左偏一点才平衡。 -->
-          <ComboBox x:Name="RangeCombo" Style="{StaticResource DevCombo}" Width="126"
+          <ComboBox x:Name="RangeCombo" Style="{StaticResource DevCombo}" Width="120"
                     HorizontalContentAlignment="Center"
                     VerticalAlignment="Center" SelectionChanged="RangeCombo_SelectionChanged"
                     ToolTip="频谱量程下限（R 键循环）"/>
-          <ComboBox x:Name="NormCombo" Style="{StaticResource DevCombo}" Width="126" Margin="10,0,0,0"
+          <ComboBox x:Name="NormCombo" Style="{StaticResource DevCombo}" Width="120" Margin="10,0,0,0"
                     HorizontalContentAlignment="Center"
                     VerticalAlignment="Center" SelectionChanged="NormCombo_SelectionChanged"
                     ToolTip="响度归一化：目标 -18 LUFS（ReplayGain 标签优先，缺失自动扫描；N 键开关）"/>
-          <ComboBox x:Name="FpsCombo" Style="{StaticResource DevCombo}" Width="126" Margin="10,0,0,0"
+          <ComboBox x:Name="FpsCombo" Style="{StaticResource DevCombo}" Width="120" Margin="10,0,0,0"
                     HorizontalContentAlignment="Center"
                     VerticalAlignment="Center" SelectionChanged="FpsCombo_SelectionChanged"
                     ToolTip="频谱刷新上限：30 / 60 / 90 / 120 / 不限（越低越省电）"/>
