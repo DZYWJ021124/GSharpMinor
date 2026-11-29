@@ -1915,11 +1915,10 @@ namespace Pa1.App
 
         void ApplyVolumeUi()
         {
-            if (VolTri == null || VolDb == null) return;
+            if (VolTriClip == null || VolDb == null) return;
             double v = Math.Max(0, Math.Min(100, _vol));
-            double h = 3.0 + 11.0 * v / 100.0;
-            VolTri.Data = Geometry.Parse("M0,14 L12,14 L6," +
-                (14.0 - h).ToString("0.##", CultureInfo.InvariantCulture) + " Z");
+            /* 直角三角形（直角在右下）：裁剪宽度 = 音量占比，从左往右填 */
+            VolTriClip.Rect = new Rect(0, 0, 14.0 * v / 100.0, 14.0);
             VolDb.Text = v <= 0.05
                 ? "-∞ dB"
                 : (20.0 * Math.Log10(v / 100.0)).ToString("0.0", CultureInfo.InvariantCulture) + " dB";
