@@ -9,9 +9,10 @@
         xmlns:local="clr-namespace:Pa1.App"
         Title="G# minor · Spectrum Analyzer" Height="820" Width="1180"
         MinHeight="620" MinWidth="900"
-        Background="Transparent" AllowsTransparency="True" WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource BgBrush}" AllowsTransparency="False" WindowStartupLocation="CenterScreen"
         WindowStyle="None" ResizeMode="CanResize" StateChanged="Win_StateChanged"
-        FontFamily="{StaticResource UiFont}" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
+        FontFamily="{StaticResource UiFont}" UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType"
         AllowDrop="True" DragOver="Win_DragOver" Drop="Win_Drop">
   <!-- 自绘窗口外观：无系统标题栏/边框；WindowChrome 保留原生缩放、贴边与最大化工作区行为。 -->
   <WindowChrome.WindowChrome>
@@ -35,35 +36,22 @@
     <SolidColorBrush x:Key="HoverBrush" Color="#1affff55"/>
     <SolidColorBrush x:Key="SelBrush" Color="#2e3dff85"/>
 
-    <!-- ══ Skia 文本模板 ══
-         窗口是分层窗口（保连续曲率外轮廓），分层窗口没有不透明底色，系统不给 ClearType，
-         WPF 只能退化成不做次像素定位的灰度 AA，小字号笔画一列深一列浅。所有 UI 文字
-         改由 SkiaText 按设备像素栅格化。
+    <!-- ══ 文本模板（WPF 文本 + ClearType） ══
+         窗口改为不透明（AllowTransparency=False），于是系统允许 ClearType 次像素抗锯齿，
+         1x DPI 下小字才够锐利；外轮廓交给 DWM 的圆弧（8px），不再自绘连续曲率。
+         （此前用分层窗口 + Skia 位图文字，是因为要 squircle；分层窗口没有不透明底色，
+           系统禁用 ClearType，只能退化成一列深一列浅的灰度 AA。）
 
          按钮的 Content 仍是字符串（代码里 BtnPlay.Content = "▶ Play" 全部照旧），
-         用 ContentTemplate 把字符串接到 SkiaText 上。
-
-         字号/字重/颜色绑自身继承来的 TextElement.*（Control.Foreground/FontSize/FontWeight
-         就是 TextElement 那三个附加属性的 AddOwner，值靠继承往下传）：
-         · Button 上设 Foreground/FontSize，触发器改色 → 继承值变 → 绑定刷新 → 位图重建；
-         · 表格行上设 Foreground（选中变磷光绿）→ 一路继承到单元格里的文字；
-         · 下拉弹层是独立 Popup（另一棵可视树），RelativeSource AncestorType 上溯不过去，
-           但继承值照样能传到 Popup.Child —— 所以只绑继承值，一处覆盖三种宿主。 -->
+         用 ContentTemplate 把字符串接到 TextBlock 上；字号/字重/颜色自动继承宿主控件。 -->
     <DataTemplate x:Key="SkiaCaption">
-      <local:SkiaText Text="{Binding}"
-                      FontSize="{Binding Path=(TextElement.FontSize), RelativeSource={RelativeSource Self}}"
-                      FontWeight="{Binding Path=(TextElement.FontWeight), RelativeSource={RelativeSource Self}}"
-                      Foreground="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource Self}}"
-                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      <TextBlock Text="{Binding}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
     </DataTemplate>
 
     <!-- 下拉选中项（超宽省略号版）：设备名长短不一，太宽就用 … 裁掉，别把右侧箭头挤没 -->
     <DataTemplate x:Key="SkiaCaptionTrim">
-      <local:SkiaText Text="{Binding}"
-                      FontSize="{Binding Path=(TextElement.FontSize), RelativeSource={RelativeSource Self}}"
-                      Foreground="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource Self}}"
-                      TextTrimming="CharacterEllipsis"
-                      HorizontalAlignment="Left" VerticalAlignment="Center"/>
+      <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis"
+                 HorizontalAlignment="Left" VerticalAlignment="Center"/>
     </DataTemplate>
 
     <!-- ══ 页签 ══ -->
@@ -402,7 +390,7 @@
                         <ContentPresenter Grid.Column="0"
                                           HorizontalAlignment="{Binding HorizontalContentAlignment, RelativeSource={RelativeSource AncestorType=ComboBox}}"
                                           VerticalAlignment="Center"/>
-                        <local:SkiaText Grid.Column="1" Text="▾" Foreground="{DynamicResource MutedBrush}"
+                        <TextBlock Grid.Column="1" Text="▾" Foreground="{DynamicResource MutedBrush}"
                                         FontSize="10" VerticalAlignment="Center" Margin="8,0,0,0"/>
                       </Grid>
                     </Border>
@@ -469,7 +457,7 @@
        WinBg 作为根容器包裹全部内容：背景铺满整窗，内容在内层 Grid 三行布局。
        走分层窗口（AllowsTransparency=True）是为了让 squircle 外轮廓真正透明——
        DWM 的圆角只有圆形/直角两种，做不到连续曲率。 -->
-  <local:SquircleBorder x:Name="WinBg" CornerRadius="10" Background="{DynamicResource BgBrush}">
+  <local:SquircleBorder x:Name="WinBg" CornerRadius="0" Background="{DynamicResource BgBrush}">
   <Grid x:Name="RootBg">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto"/>
@@ -488,7 +476,7 @@
       </Grid.RowDefinitions>
 
       <!-- 第一排：主题字样 + 窗口控制（背景带贴窗口上/左/右缘，上下居中、靠右） -->
-      <local:SquircleBorder Grid.Row="0" Background="{DynamicResource TopBarBrush}" CornerRadius="10"
+      <local:SquircleBorder Grid.Row="0" Background="{DynamicResource TopBarBrush}" CornerRadius="0"
                             TopOnly="True" Padding="0">
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
           <Button x:Name="BtnTheme" Content="Light" Click="BtnTheme_Click" Style="{StaticResource ThemeTag}"
@@ -532,14 +520,14 @@
                 <DropShadowEffect x:Name="GlowSig" BlurRadius="10" ShadowDepth="0" Opacity="0" Color="#3dff85"/>
               </Ellipse.Effect>
             </Ellipse>
-            <local:SkiaText Text="SIG" FontSize="9" Foreground="{DynamicResource MutedBrush}"
+            <TextBlock Text="SIG" FontSize="9" Foreground="{DynamicResource MutedBrush}"
                             VerticalAlignment="Center" FontWeight="Bold"/>
             <Ellipse x:Name="LedClip" Width="9" Height="9" Fill="{DynamicResource TrackBgBrush}" Margin="16,0,7,0">
               <Ellipse.Effect>
                 <DropShadowEffect x:Name="GlowClip" BlurRadius="10" ShadowDepth="0" Opacity="0" Color="#ffb340"/>
               </Ellipse.Effect>
             </Ellipse>
-            <local:SkiaText Text="CLIP" FontSize="9" Foreground="{DynamicResource MutedBrush}"
+            <TextBlock Text="CLIP" FontSize="9" Foreground="{DynamicResource MutedBrush}"
                             VerticalAlignment="Center" FontWeight="Bold"/>
           </StackPanel>
           <Button x:Name="TabAnalyzer" Content="ANALYZER" Click="Tab_Click" Style="{StaticResource TabBtn}"/>
@@ -561,9 +549,9 @@
       <!-- 顶部导入操作区：独立成行，窗口变窄时不再与走带按钮互相挤压。 -->
       <DockPanel Grid.Row="0" Margin="0,0,0,12" LastChildFill="False">
         <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
-          <local:SkiaText x:Name="LblSpectrum" Text="SPECTRUM / INPUT" FontSize="9.5" FontWeight="Bold"
+          <TextBlock x:Name="LblSpectrum" Text="SPECTRUM / INPUT" FontSize="9.5" FontWeight="Bold"
                           Foreground="{DynamicResource PhosDimBrush}"/>
-          <local:SkiaText Text="DRAG AUDIO ANYWHERE TO IMPORT" FontSize="8.5"
+          <TextBlock Text="DRAG AUDIO ANYWHERE TO IMPORT" FontSize="8.5"
                           Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0"/>
         </StackPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
@@ -628,15 +616,15 @@
                     </Canvas.RenderTransform>
                   </Canvas>
                 </Grid>
-                <local:SkiaText x:Name="NpSub" Text="G# minor · AWAITING SIGNAL"
+                <TextBlock x:Name="NpSub" Text="G# minor · AWAITING SIGNAL"
                                 FontSize="9.5" Foreground="{DynamicResource PhosDimBrush}" Margin="0,6,0,0"/>
               </StackPanel>
               <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
-                <local:SkiaText x:Name="TimeNow" Text="0:00" FontSize="13"
+                <TextBlock x:Name="TimeNow" Text="0:00" FontSize="13"
                                 Foreground="{DynamicResource PhosBrush}" VerticalAlignment="Center" FontWeight="Bold"/>
-                <local:SkiaText Text=" / " FontSize="13"
+                <TextBlock Text=" / " FontSize="13"
                                 Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
-                <local:SkiaText x:Name="TimeTotal" Text="0:00" FontSize="13"
+                <TextBlock x:Name="TimeTotal" Text="0:00" FontSize="13"
                                 Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
               </StackPanel>
             </Grid>
@@ -678,7 +666,7 @@
             </Grid.ColumnDefinitions>
 
             <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,20,0">
-              <local:SkiaText Text="LEVEL" FontSize="9" Foreground="{DynamicResource MutedBrush}"
+              <TextBlock Text="LEVEL" FontSize="9" Foreground="{DynamicResource MutedBrush}"
                               FontWeight="Bold"/>
               <Grid x:Name="MeterTrack" Height="8" Background="{DynamicResource TrackBgBrush}" Margin="0,7,0,0"
                     VerticalAlignment="Center">
@@ -688,14 +676,14 @@
             </StackPanel>
 
             <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,20,0">
-              <local:SkiaText Text="VOL" FontSize="9" Foreground="{DynamicResource MutedBrush}"
+              <TextBlock Text="VOL" FontSize="9" Foreground="{DynamicResource MutedBrush}"
                               FontWeight="Bold"/>
               <Slider x:Name="VolSlider" Minimum="0" Maximum="100" Value="80" ValueChanged="Vol_ValueChanged"
                       Style="{StaticResource VolSlider}" Margin="0,5,0,0" VerticalAlignment="Center"/>
             </StackPanel>
 
             <StackPanel Grid.Column="2">
-              <local:SkiaText Text="OUTPUT DEVICE" FontSize="9" Foreground="{DynamicResource MutedBrush}"
+              <TextBlock Text="OUTPUT DEVICE" FontSize="9" Foreground="{DynamicResource MutedBrush}"
                               FontWeight="Bold"/>
               <DockPanel Margin="0,7,0,0">
                 <Button x:Name="BtnExclusive" Content="Exclusive · OFF" Click="BtnExclusive_Click"
@@ -707,7 +695,7 @@
                 <ComboBox x:Name="DevCombo" SelectionChanged="DevCombo_SelectionChanged"
                           Style="{StaticResource DevCombo}" ToolTip="输出设备"/>
               </DockPanel>
-              <local:SkiaText x:Name="ChainReadout" Text="OUT · SHARED · —" FontSize="9.5"
+              <TextBlock x:Name="ChainReadout" Text="OUT · SHARED · —" FontSize="9.5"
                               Foreground="{DynamicResource PhosDimBrush}" Margin="0,9,0,0" TextTrimming="CharacterEllipsis"/>
             </StackPanel>
           </Grid>
@@ -735,7 +723,7 @@
             <ColumnDefinition Width="Auto"/>
           </Grid.ColumnDefinitions>
           <StackPanel Grid.Column="0">
-            <local:SkiaText Text="NOW PLAYING" FontSize="8.5" Foreground="{DynamicResource MutedBrush}"
+            <TextBlock Text="NOW PLAYING" FontSize="8.5" Foreground="{DynamicResource MutedBrush}"
                             FontWeight="Bold"/>
             <!-- 曲名：放得下就静止，放不下则由 UpdateNpMarquee 匀速轮播（ClipToBounds 裁掉溢出）。
                  轮播用「原文 + 副本」首尾相接：行程只取决于文本宽度（= 文本宽 + 词间距），
@@ -774,9 +762,9 @@
         </Grid.RowDefinitions>
 
         <DockPanel Grid.Row="0" Margin="0,0,0,10">
-          <local:SkiaText Text="TRACK MANAGER" FontSize="10.5"
+          <TextBlock Text="TRACK MANAGER" FontSize="10.5"
                           Foreground="{DynamicResource PhosDimBrush}" DockPanel.Dock="Left" VerticalAlignment="Center" FontWeight="Bold"/>
-          <local:SkiaText x:Name="PlStats" Text="0 TRACKS"
+          <TextBlock x:Name="PlStats" Text="0 TRACKS"
                           FontSize="9.5" Foreground="{DynamicResource PhosDimBrush}" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="14,0,0,0"/>
           <!-- 排序：歌名/专辑 × 正倒序 四档分开 + 导入序还原。
                Items 由代码喂字符串（显式 ComboBoxItem 进 SelectionBoxItem 在自定义模板下不渲染） -->
@@ -875,8 +863,7 @@
               <DataGridTemplateColumn Header="TITLE" Width="2*">
                 <DataGridTemplateColumn.CellTemplate>
                   <DataTemplate>
-                    <local:SkiaText Text="{Binding Title, Mode=OneWay}"
-                                    FontSize="{Binding Path=(TextElement.FontSize), RelativeSource={RelativeSource Self}}"
+                    <TextBlock Text="{Binding Title, Mode=OneWay}"
                                     Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=DataGridRow}}"
                                     TextTrimming="CharacterEllipsis"
                                     HorizontalAlignment="Left" VerticalAlignment="Center"/>
@@ -886,8 +873,7 @@
               <DataGridTemplateColumn Header="ARTIST" Width="*">
                 <DataGridTemplateColumn.CellTemplate>
                   <DataTemplate>
-                    <local:SkiaText Text="{Binding Artist, Mode=OneWay}"
-                                    FontSize="{Binding Path=(TextElement.FontSize), RelativeSource={RelativeSource Self}}"
+                    <TextBlock Text="{Binding Artist, Mode=OneWay}"
                                     Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=DataGridRow}}"
                                     TextTrimming="CharacterEllipsis"
                                     HorizontalAlignment="Left" VerticalAlignment="Center"/>
@@ -897,8 +883,7 @@
               <DataGridTemplateColumn Header="ALBUM" Width="*">
                 <DataGridTemplateColumn.CellTemplate>
                   <DataTemplate>
-                    <local:SkiaText Text="{Binding Album, Mode=OneWay}"
-                                    FontSize="{Binding Path=(TextElement.FontSize), RelativeSource={RelativeSource Self}}"
+                    <TextBlock Text="{Binding Album, Mode=OneWay}"
                                     Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=DataGridRow}}"
                                     TextTrimming="CharacterEllipsis"
                                     HorizontalAlignment="Left" VerticalAlignment="Center"/>
@@ -908,8 +893,7 @@
               <DataGridTemplateColumn Header="SPEC" Width="130">
                 <DataGridTemplateColumn.CellTemplate>
                   <DataTemplate>
-                    <local:SkiaText Text="{Binding Spec, Mode=OneWay}"
-                                    FontSize="{Binding Path=(TextElement.FontSize), RelativeSource={RelativeSource Self}}"
+                    <TextBlock Text="{Binding Spec, Mode=OneWay}"
                                     Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=DataGridRow}}"
                                     TextTrimming="CharacterEllipsis"
                                     HorizontalAlignment="Left" VerticalAlignment="Center"/>
@@ -930,7 +914,7 @@
     <!-- ══ 页脚 ══ -->
     <DockPanel Grid.Row="2" Margin="26,6,26,14">
       <Border DockPanel.Dock="Top" Height="1" Background="{DynamicResource LineBrush}" Margin="0,0,0,10"/>
-      <local:SkiaText Text="G# minor · NATIVE BUILD · NAudio WASAPI · T THEME · R RANGE · D DSD · N NORM · 1/2 PAGES · SPACE PLAY · F HOLD"
+      <TextBlock Text="G# minor · NATIVE BUILD · NAudio WASAPI · T THEME · R RANGE · D DSD · N NORM · 1/2 PAGES · SPACE PLAY · F HOLD"
                      FontSize="9" Foreground="{DynamicResource MutedBrush}" Opacity="0.75"/>
     </DockPanel>
   </Grid>
