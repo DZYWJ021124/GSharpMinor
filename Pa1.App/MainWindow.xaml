@@ -597,7 +597,15 @@
            撑破槽位，被 WPF 布局裁掉画布底部——频率刻度整行消失。画布按槽位自适应绘制。 -->
       <local:SquircleBorder Grid.Row="1" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="5"
               Background="{DynamicResource PanelBrush}" Padding="3">
-        <local:SpectrumControl x:Name="SpecView"/>
+        <Grid>
+          <local:SpectrumControl x:Name="SpecView"/>
+          <!-- 设备被拔出的提示条：浮在频谱上方居中（避开右侧 dB 刻度），插回/继续播放后消失 -->
+          <Border x:Name="DevLostBanner" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Top"
+                  Margin="0,10,0,0" CornerRadius="3" Background="{DynamicResource AmberBrush}" Padding="10,6">
+            <TextBlock x:Name="DevLostText" Text="设备已拔出 · 已暂停" FontSize="10" FontWeight="Bold"
+                       Foreground="{DynamicResource BgBrush}"/>
+          </Border>
+        </Grid>
       </local:SquircleBorder>
 
       <!-- 传输台卡片 -->

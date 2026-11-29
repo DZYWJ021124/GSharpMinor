@@ -142,12 +142,27 @@ namespace Pa1.App
             /* 曲目自然播完 → 自动切下一曲（此前事件链断了：PlaybackStopped 只刷 UI 不推进） */
             _eng.TrackEnded += () => Dispatcher.BeginInvoke(new Action(OnTrackEnded));
             _eng.DevSvc.Changed += () => Dispatcher.BeginInvoke(new Action(() => { RefreshDevList(); SyncUI(); }));
+            /* 设备拔出（WASAPI 通知，COM 线程回调）→ 切回 UI 线程暂停并提示 */
+            _eng.DevSvc.DeviceLost += id => Dispatcher.BeginInvoke(new Action(() => OnDeviceLost(id)));
 
             /* vsync 对齐的渲染循环：≥60fps 且随显示器刷新率自适应（60/75/120/144Hz）。
                DispatcherTimer 会被 Windows 15.6ms 定时器粒度锁死在 ~32fps，弃用。 */
             CompositionTarget.Rendering += OnRenderingTick;
 
             RefreshDevList();
+
+            /* --test-dev-lost：4 秒后模拟"当前设备被拔出"，用来验证暂停 + 提示（不用真拔线） */
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "--test-dev-lost") >= 0)
+            {
+                var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
+                t.Tick += (s2, e2) =>
+                {
+                    t.Stop();
+                    var d = _eng.DevSvc.Selected;
+                    if (d != null) OnDeviceLost(d.Id);
+                };
+                t.Start();
+            }
 
             /* 恢复主题/音量/独占/播放模式/页签（在 CLI 覆盖前） */
             Theme.Set(Settings.Get("theme", "dark"));
@@ -909,8 +924,65 @@ namespace Pa1.App
             Persist();
         }
 
-        void BtnPlay_Click(object s, RoutedEventArgs e) { if (_loading) return; _eng.Toggle(); SyncUI(); }
-        void BtnStop_Click(object s, RoutedEventArgs e) { if (_loading) return; _eng.Stop(); _eng.Position = 0; SyncUI(); }
+        void BtnPlay_Click(object s, RoutedEventArgs e)
+        {
+            if (_loading) return;
+            _eng.Toggle();
+            HideDevLost();          /* 重新播放即视为用户已处理设备提示 */
+            SyncUI();
+        }
+        void BtnStop_Click(object s, RoutedEventArgs e)
+        {
+            if (_loading) return;
+            _eng.Stop();
+            _eng.Position = 0;
+            HideDevLost();
+            SyncUI();
+        }
+
+        /* ════════ 设备被拔出 ════════
+           WASAPI 通知（OnDeviceRemoved / 状态变 Unplugged）从 COM 线程来，这里已经在 UI 线程：
+           立刻暂停、重新枚举设备（自动落到剩下的设备，优先 Moonriver），并在频谱右上角提示。 */
+        void OnDeviceLost(string id)
+        {
+            var sel = _eng.DevSvc.Selected;
+            string lostLabel = null;
+            foreach (var d in _eng.DevSvc.Devices)
+                if (!string.IsNullOrEmpty(id) && string.Equals(d.Id, id, StringComparison.OrdinalIgnoreCase))
+                    lostLabel = d.Label;
+
+            bool isCurrent = sel != null && !string.IsNullOrEmpty(sel.Id)
+                          && string.Equals(sel.Id, id, StringComparison.OrdinalIgnoreCase);
+
+            /* 不是当前在用的设备：只让设备列表跟着刷新，不动播放 */
+            if (!isCurrent && lostLabel == null) return;
+
+            bool wasPlaying = _eng.IsPlaying;
+            if (wasPlaying) _eng.Pause();          /* 真静音，位置保留 → 换回设备按播放续播 */
+
+            _eng.DevSvc.Refresh();
+            RefreshDevList();
+            SyncUI();
+
+            string msg = (lostLabel ?? "输出设备") + " 已拔出";
+            if (wasPlaying) msg += " · 已暂停";
+            var now = _eng.DevSvc.Selected;
+            if (now != null && !string.IsNullOrEmpty(now.Id)) msg += " · 当前输出 " + now.Label;
+            else msg += " · 无可用输出设备";
+            ShowDevLost(msg);
+        }
+
+        void ShowDevLost(string msg)
+        {
+            if (DevLostText == null || DevLostBanner == null) return;
+            DevLostText.Text = msg;
+            DevLostBanner.Visibility = Visibility.Visible;
+        }
+
+        void HideDevLost()
+        {
+            if (DevLostBanner != null) DevLostBanner.Visibility = Visibility.Collapsed;
+        }
 
         void BtnPrev_Click(object s, RoutedEventArgs e) { Step(-1, false); }
         void BtnNext_Click(object s, RoutedEventArgs e) { Step(1, false); }

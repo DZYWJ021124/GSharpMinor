@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using NAudio.CoreAudioApi;
+using NAudio.CoreAudioApi.Interfaces;
 using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
 using Pa1.Core;
@@ -12,8 +13,9 @@ namespace Pa1.App
 {
     /// <summary>
     /// 输出设备服务：MMDevice 枚举 + 自动优选（Moonriver/Moondrop）+ WASAPI 独占。
+    /// 同时注册设备通知（IMMNotificationClient），拔出/禁用时立刻告知上层。
     /// </summary>
-    public sealed class DeviceService : IDisposable
+    public sealed class DeviceService : IDisposable, IMMNotificationClient
     {
         readonly MMDeviceEnumerator _enum = new MMDeviceEnumerator();
         public sealed class Dev
@@ -28,6 +30,38 @@ namespace Pa1.App
         public bool ExclusiveOn;
 
         public event Action Changed;
+
+        /// <summary>设备被拔出 / 被禁用 / 已不在系统里（参数为设备 Id，可能为空）。回调来自 COM 线程。</summary>
+        public event Action<string> DeviceLost;
+
+        public DeviceService()
+        {
+            /* 注册设备通知：拔出 USB DAC 时 WASAPI 会回调 OnDeviceRemoved / OnDeviceStateChanged。
+               注册失败也不影响播放（退化为手动刷新）。 */
+            try { _enum.RegisterEndpointNotificationCallback(this); } catch { }
+        }
+
+        void IMMNotificationClient.OnDeviceAdded(string pwstrDeviceId) { Changed?.Invoke(); }
+
+        void IMMNotificationClient.OnDeviceRemoved(string deviceId)
+        {
+            DeviceLost?.Invoke(deviceId);
+            Changed?.Invoke();
+        }
+
+        void IMMNotificationClient.OnDeviceStateChanged(string deviceId, DeviceState newState)
+        {
+            /* 拔线通常先来 Unplugged/Disabled，再来 Removed；两种都当作"设备没了" */
+            if (newState != DeviceState.Active) DeviceLost?.Invoke(deviceId);
+            Changed?.Invoke();
+        }
+
+        void IMMNotificationClient.OnDefaultDeviceChanged(DataFlow flow, Role role, string defaultDeviceId)
+        {
+            if (flow == DataFlow.Render) Changed?.Invoke();
+        }
+
+        void IMMNotificationClient.OnPropertyValueChanged(string pwstrDeviceId, PropertyKey key) { }
 
         public void Refresh(bool preferMoonriver = true)
         {
@@ -104,6 +138,7 @@ namespace Pa1.App
 
         public void Dispose()
         {
+            try { _enum.UnregisterEndpointNotificationCallback(this); } catch { }
             try { _enum.Dispose(); } catch { }
         }
     }
