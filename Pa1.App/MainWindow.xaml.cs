@@ -321,6 +321,7 @@ namespace Pa1.App
             _ledOn = new SolidColorBrush(T.WPhos);
             _ledOff = new SolidColorBrush(T.WTrackBg);
             _ledClipOn = new SolidColorBrush(T.WAmber);
+            _ledStateInit = false;   /* 换肤后下一帧按新画刷重设（暂停时也要跟上，否则留着旧主题色） */
             /* 品牌辉光：由 SkiaBrand 按主题色自己重绘（不再走 DropShadowEffect，
                否则 Effect 管线会把 72px 的细斜体笔画糊掉） */
             BrandText.GlowColor = T.WPhos;
@@ -432,9 +433,32 @@ namespace Pa1.App
             }
         }
 
-        void TickCore()
+        /* ════════ 信号灯（SIG / CLIP） ════════
+           灯的颜色来自主题（_ledOn/_ledOff/_ledClipOn）。只在状态真正翻转时赋值：
+           WPF 对相同值不重绘，所以每帧调用也不会产生合成开销；
+           换肤时把 _ledStateInit 置假，下一帧强制按新主题重设（暂停/静音时也一样）。 */
+        bool _ledSigOn, _ledClipOnState, _ledStateInit;
+
+        void ApplySignalLeds(bool sig, bool clip)
         {
-            var now = DateTime.UtcNow;
+            if (LedSignal == null || LedClip == null) return;
+            if (!_ledStateInit || sig != _ledSigOn)
+            {
+                _ledSigOn = sig;
+                LedSignal.Fill = sig ? _ledOn : _ledOff;
+                if (GlowSig != null) GlowSig.Opacity = sig ? 0.85 : 0.0;
+            }
+            if (!_ledStateInit || clip != _ledClipOnState)
+            {
+                _ledClipOnState = clip;
+                LedClip.Fill = clip ? _ledClipOn : _ledOff;
+                if (GlowClip != null) GlowClip.Opacity = clip ? 0.85 : 0.0;
+            }
+            _ledStateInit = true;
+        }
+
+        void TickCore()
+        {            var now = DateTime.UtcNow;
             double dt = _frameDt;   /* vsync 帧距（RenderingTime 测得），平滑常数随刷新率自适应 */
             if (dt <= 0 || dt > 0.25) dt = 0.016;
 
@@ -491,15 +515,16 @@ namespace Pa1.App
                分层窗口每帧合成本来就贵，看不见的就别画。 */
             bool analyzerVisible = PageA != null && PageA.Visibility == Visibility.Visible;
 
-            /* 视觉提交统一走节流闸门（见 SpectrumGate）：默认跟随刷新率，
-               只在跟不上时自动降档；数据没变化则整帧跳过。 */
+            /* 信号灯是"状态量"（只有通/断两种），更新它不产生每帧重排，所以放在节流闸门外：
+               WPF 对相同画刷赋值是空操作，不会弄脏窗口；而放进闸门里会在暂停/静音
+               （数据不变 → 闸门不通过）时留下旧主题的颜色——Light 下曾出现近黑的灯。 */
+            ApplySignalLeds(sig, clip);
+
+            /* 视觉提交统一走节流闸门（见 SpectrumGate）：跟随刷新率或所选档位，
+               数据没变化则整帧跳过。 */
             if (analyzerVisible && SpectrumGate())
             {
                 MeterFill.Width = lv * MeterTrack.ActualWidth;
-                LedSignal.Fill = sig ? _ledOn : _ledOff;
-                LedClip.Fill = clip ? _ledClipOn : _ledOff;
-                GlowSig.Opacity = sig ? 0.85 : 0.0;
-                GlowClip.Opacity = clip ? 0.85 : 0.0;
                 SpecView.InvalidateVisual();
 
                 if (!_scrubbing && _eng.IsLoaded)
@@ -1111,6 +1136,13 @@ namespace Pa1.App
             try { System.Diagnostics.Process.GetCurrentProcess().PriorityClass = pc; } catch { }
         }
 
+        static string BrushHex(Brush b)
+        {
+            var sb = b as SolidColorBrush;
+            if (sb == null) return "-";
+            return "#" + sb.Color.R.ToString("X2") + sb.Color.G.ToString("X2") + sb.Color.B.ToString("X2");
+        }
+
         void PerfTick()
         {            SpectrumControl.Perf.UiTicks++;
             _perfTicks++;
@@ -1125,6 +1157,8 @@ namespace Pa1.App
                     SpectrumControl.Perf.Flush(fps)
                     + " page=" + _page + " A=" + (PageA != null ? PageA.Visibility.ToString() : "-")
                     + " B=" + (PageB != null ? PageB.Visibility.ToString() : "-")
+                    + " theme=" + Theme.Cur.Name
+                    + " led=" + BrushHex(LedSignal != null ? LedSignal.Fill : null)
                     + Environment.NewLine);
             }
             catch { }
