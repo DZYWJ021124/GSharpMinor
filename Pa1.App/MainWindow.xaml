@@ -521,8 +521,9 @@
             </TextBlock.Effect>
             <Run Text="G"/><Run Text="#" FontSize="24" BaselineAlignment="Top"/><Run Text=" minor"/>
           </TextBlock>
+          <!-- 品牌是纯装饰：不参与命中测试，点它等于点标题栏（也避免命中到内部的 Run） -->
           <TextBlock x:Name="BrandText" FontFamily="/GSharpMinor;component/Assets/Fonts/#Cormorant Garamond"
-                     FontStyle="Italic" FontWeight="Bold" FontSize="36"
+                     FontStyle="Italic" FontWeight="Bold" FontSize="36" IsHitTestVisible="False"
                      Foreground="{DynamicResource PhosBrush}">
             <Run Text="G"/><Run Text="#" FontSize="24" BaselineAlignment="Top"/><Run Text=" minor"/>
           </TextBlock>

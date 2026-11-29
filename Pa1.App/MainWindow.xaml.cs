@@ -1497,6 +1497,17 @@ namespace Pa1.App
 
         }
 
+        /* 沿逻辑树/可视树往上找父级。点中 TextBlock 里的 <Run> 时 OriginalSource 是
+           ContentElement（Run），不是 Visual —— 直接喂给 VisualTreeHelper.GetParent 会抛
+           "不是 Visual 或 Visual3D"。这里按类型分流，两种都能走。 */
+        static DependencyObject ParentOf(DependencyObject d)
+        {
+            if (d == null) return null;
+            if (d is System.Windows.Media.Visual || d is System.Windows.Media.Media3D.Visual3D)
+                return VisualTreeHelper.GetParent(d) ?? LogicalTreeHelper.GetParent(d);
+            return LogicalTreeHelper.GetParent(d);
+        }
+
         void TitleBar_MouseLeftButtonDown(object s, MouseButtonEventArgs e)
         {
             if (e.ButtonState != MouseButtonState.Pressed) return;
@@ -1505,7 +1516,7 @@ namespace Pa1.App
             while (d != null && d != TitleBar)
             {
                 if (d is ButtonBase) return;
-                d = VisualTreeHelper.GetParent(d) ?? LogicalTreeHelper.GetParent(d);
+                d = ParentOf(d);
             }
             e.Handled = true;
             if (e.ClickCount == 2) { ToggleMaximize(); return; }
