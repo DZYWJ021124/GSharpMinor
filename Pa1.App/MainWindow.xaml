@@ -532,27 +532,38 @@
         </Grid>
 
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-          <!-- 音量：直角三角形（直角在右下），从右往左依次填满 = 音量大小；右侧显示当前 dB。
-               滚轮/左右拖动调节，双击复位 80%。 -->
+          <!-- 音量：只保留 dB 读数（点开下拉面板用滑杆调）。
+               原左侧三角已去掉；滚轮悬停在读数上仍可调。 -->
           <StackPanel x:Name="VolHost" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0"
                       Background="Transparent" MouseWheel="VolHost_MouseWheel">
-            <Grid x:Name="VolTriGrid" Width="44" Height="20" VerticalAlignment="Center" Background="Transparent"
-                  MouseLeftButtonDown="VolHost_MouseDown" MouseLeftButtonUp="VolHost_MouseUp"
-                  MouseMove="VolHost_MouseMove">
-              <!-- 底形：暗填充 + 1px 描边，空的部分也能看清轮廓 -->
-              <Path Data="M0,20 L44,20 L44,0 Z" Fill="{DynamicResource TrackBgBrush}"
-                    Stroke="{DynamicResource PhosDimBrush}" StrokeThickness="1" StrokeLineJoin="Miter"/>
-              <Path Data="M0,20 L44,20 L44,0 Z" Fill="{DynamicResource PhosBrush}">
-                <Path.Clip>
-                  <RectangleGeometry x:Name="VolTriClip" Rect="0,0,0,20"/>
-                </Path.Clip>
-              </Path>
-            </Grid>
-            <!-- 固定宽度 52（又小又不抖动）：数值长短变化时总宽不变，不会把 SIG 挤开 -->
-            <TextBlock x:Name="VolDb" Text="-1.9 dB" FontSize="12.5" VerticalAlignment="Center"
-                       Foreground="{DynamicResource PhosDimBrush}" Margin="10,0,0,0" Width="52"
-                       TextAlignment="Right"/>
+            <!-- dB 读数：点开下拉面板用滑杆调音量 -->
+            <Border x:Name="VolDbBtn" Background="Transparent" Cursor="Hand" Padding="4,2,2,2"
+                    Margin="0,0,0,0" MouseLeftButtonDown="VolDbBtn_MouseDown">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock x:Name="VolDb" Text="-1.9 dB" FontSize="12.5" VerticalAlignment="Center"
+                           Foreground="{DynamicResource PhosDimBrush}" Width="52" TextAlignment="Right"/>
+                <TextBlock x:Name="VolDbCaret" Text="▾" FontSize="8" VerticalAlignment="Center"
+                           Foreground="{DynamicResource MutedBrush}" Margin="4,1,0,0"/>
+              </StackPanel>
+            </Border>
           </StackPanel>
+
+          <!-- 音量面板（点 dB 读数弹出） -->
+          <Popup x:Name="VolPop" PlacementTarget="{Binding ElementName=VolDbBtn}" Placement="Bottom"
+                 StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
+            <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}"
+                    BorderThickness="1" CornerRadius="4" Padding="12,10,12,8" Margin="0,6,0,0">
+              <StackPanel>
+                <TextBlock Text="VOLUME" FontSize="9" FontWeight="Bold"
+                           Foreground="{DynamicResource MutedBrush}"/>
+                <Slider x:Name="VolPopSlider" Width="168" Minimum="0" Maximum="100" Value="80"
+                        Style="{StaticResource VolSlider}" Margin="0,8,0,0"
+                        ValueChanged="VolPopSlider_ValueChanged"/>
+                <TextBlock x:Name="VolPopValue" Text="80%" FontSize="10" Margin="0,6,0,0" TextAlignment="Right"
+                           Foreground="{DynamicResource PhosDimBrush}"/>
+              </StackPanel>
+            </Border>
+          </Popup>
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
             <Ellipse x:Name="LedSignal" Width="9" Height="9" Fill="{DynamicResource TrackBgBrush}" Margin="0,0,7,0">
               <Ellipse.Effect>

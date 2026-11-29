@@ -1909,22 +1909,39 @@ namespace Pa1.App
            传输台里的横条滑杆已移除：窗口拉宽后它只会无谓地拉长。
            三角形高度表示音量大小（3~14px），右侧给当前 dB（20·log10）； */
         double _vol = 80;
-        bool _volDrag;
+        bool _syncingVol;
 
         void ApplyVolumeUi()
         {
-            if (VolTriClip == null || VolDb == null) return;
+            if (VolDb == null) return;
             double v = Math.Max(0, Math.Min(100, _vol));
-            /* 直角三角形（直角在右下）：裁剪宽度 = 音量占比，从左往右填 */
-            double tw = (VolTriGrid != null && VolTriGrid.ActualWidth > 0) ? VolTriGrid.ActualWidth : 44.0;
-            double th = (VolTriGrid != null && VolTriGrid.ActualHeight > 0) ? VolTriGrid.ActualHeight : 20.0;
-            VolTriClip.Rect = new Rect(0, 0, tw * v / 100.0, th);
             /* 固定宽度 52px、右对齐："-4.2 dB" 到 "-26.0 dB" 都在框内，总宽不随数值跳动 */
             VolDb.Text = v <= 0.05
                 ? "-∞ dB"
                 : (20.0 * Math.Log10(v / 100.0)).ToString("0.0", CultureInfo.InvariantCulture) + " dB";
+            if (VolPopSlider != null && Math.Abs(VolPopSlider.Value - v) > 0.01)
+            {
+                _syncingVol = true;
+                VolPopSlider.Value = v;
+                _syncingVol = false;
+            }
+            if (VolPopValue != null) VolPopValue.Text = ((int)Math.Round(v)) + "%";
             if (VolHost != null)
-                VolHost.ToolTip = "音量 " + ((int)Math.Round(v)) + "%（滚轮 / 左右拖动调节，双击复位 80%）";
+                VolHost.ToolTip = "音量 " + ((int)Math.Round(v)) + "%（点读数打开滑杆；滚轮微调）";
+        }
+
+        /* dB 读数点开/收起音量面板 */
+        void VolDbBtn_MouseDown(object s, MouseButtonEventArgs e)
+        {
+            e.Handled = true;                 /* 别让标题栏吞掉 */
+            if (VolPop == null) return;
+            VolPop.IsOpen = !VolPop.IsOpen;
+        }
+
+        void VolPopSlider_ValueChanged(object s, RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (_syncingVol) return;
+            SetVolume(e.NewValue);
         }
 
         void SetVolume(double v)
@@ -1941,38 +1958,6 @@ namespace Pa1.App
         {
             SetVolume(_vol + (e.Delta > 0 ? 2 : -2));
             e.Handled = true;
-        }
-
-        /* 按三角内的横向位置直接定音量（点哪儿到哪儿），拖动时同样跟随绝对位置 */
-        void VolFromPoint(double xInTri)
-        {
-            if (VolTriGrid == null) return;
-            double w = VolTriGrid.ActualWidth > 0 ? VolTriGrid.ActualWidth : 44.0;
-            SetVolume(100.0 * Math.Max(0, Math.Min(1, xInTri / w)));
-        }
-
-        void VolHost_MouseDown(object s, MouseButtonEventArgs e)
-        {
-            if (e.ChangedButton != MouseButton.Left) return;
-            /* 必须 Handled：否则冒泡到 TitleBar_MouseLeftButtonDown，双击会被当成"最大化" */
-            e.Handled = true;
-            if (e.ClickCount == 2) { SetVolume(80); return; }
-            _volDrag = true;
-            VolTriGrid.CaptureMouse();                  /* 捕获在三角上，拖出边界也继续跟手 */
-            VolFromPoint(e.GetPosition(VolTriGrid).X);   /* 单击即跳到该位置 */
-        }
-
-        void VolHost_MouseMove(object s, MouseEventArgs e)
-        {
-            if (!_volDrag) return;
-            VolFromPoint(e.GetPosition(VolTriGrid).X);
-        }
-
-        void VolHost_MouseUp(object s, MouseButtonEventArgs e)
-        {
-            if (!_volDrag) return;
-            _volDrag = false;
-            if (VolTriGrid != null) VolTriGrid.ReleaseMouseCapture();
         }
 
         /* 电平条右端与走带行的竖线对齐：窗口拉宽时不再把 LEVEL 拉成整行 */
