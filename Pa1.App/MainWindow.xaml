@@ -56,6 +56,8 @@
 
     <!-- ══ 页签 ══ -->
     <Style x:Key="TabBtn" TargetType="Button">
+      <!-- 去掉键盘焦点虚线框（截图里 ANALYZER 外面那圈点线） -->
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
       <Setter Property="BorderThickness" Value="0,0,0,2"/>
@@ -532,7 +534,7 @@
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
           <!-- 音量：直角三角形（直角在右下），从右往左依次填满 = 音量大小；右侧显示当前 dB。
                滚轮/左右拖动调节，双击复位 80%。 -->
-          <StackPanel x:Name="VolHost" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,4,0"
+          <StackPanel x:Name="VolHost" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,18,0"
                       Cursor="SizeWE" Background="Transparent"
                       MouseWheel="VolHost_MouseWheel" MouseLeftButtonDown="VolHost_MouseDown"
                       MouseLeftButtonUp="VolHost_MouseUp" MouseMove="VolHost_MouseMove">
@@ -547,10 +549,10 @@
               </Path>
             </Grid>
             <TextBlock x:Name="VolDb" Text="-1.9 dB" FontSize="12.5" VerticalAlignment="Center"
-                       Foreground="{DynamicResource PhosDimBrush}" Margin="10,0,0,0" Width="60"
+                       Foreground="{DynamicResource PhosDimBrush}" Margin="5,0,0,0" Width="60"
                        TextAlignment="Right"/>
           </StackPanel>
-          <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,22,0">
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
             <Ellipse x:Name="LedSignal" Width="9" Height="9" Fill="{DynamicResource TrackBgBrush}" Margin="0,0,7,0">
               <Ellipse.Effect>
                 <DropShadowEffect x:Name="GlowSig" BlurRadius="10" ShadowDepth="0" Opacity="0" Color="#3dff85"/>

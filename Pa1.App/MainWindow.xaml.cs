@@ -1910,8 +1910,6 @@ namespace Pa1.App
            三角形高度表示音量大小（3~14px），右侧给当前 dB（20·log10）； */
         double _vol = 80;
         bool _volDrag;
-        Point _volDragFrom;
-        double _volDragStart;
 
         void ApplyVolumeUi()
         {
@@ -1944,6 +1942,14 @@ namespace Pa1.App
             e.Handled = true;
         }
 
+        /* 按三角内的横向位置直接定音量（点哪儿到哪儿），拖动时同样跟随绝对位置 */
+        void VolFromPoint(double xInTri)
+        {
+            if (VolTriGrid == null) return;
+            double w = VolTriGrid.ActualWidth > 0 ? VolTriGrid.ActualWidth : 44.0;
+            SetVolume(100.0 * Math.Max(0, Math.Min(1, xInTri / w)));
+        }
+
         void VolHost_MouseDown(object s, MouseButtonEventArgs e)
         {
             if (e.ChangedButton != MouseButton.Left) return;
@@ -1951,15 +1957,14 @@ namespace Pa1.App
             e.Handled = true;
             if (e.ClickCount == 2) { SetVolume(80); return; }
             _volDrag = true;
-            _volDragFrom = e.GetPosition(this);
-            _volDragStart = _vol;
             VolHost.CaptureMouse();
+            VolFromPoint(e.GetPosition(VolTriGrid).X);   /* 单击即跳到该位置 */
         }
 
         void VolHost_MouseMove(object s, MouseEventArgs e)
         {
             if (!_volDrag) return;
-            SetVolume(_volDragStart + (e.GetPosition(this).X - _volDragFrom.X) * 0.5);
+            VolFromPoint(e.GetPosition(VolTriGrid).X);
         }
 
         void VolHost_MouseUp(object s, MouseButtonEventArgs e)
