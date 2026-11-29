@@ -549,11 +549,11 @@
                      这样整串再长也不会把字符裁掉（之前 Width=56 把 B 截了一半），
                      总宽也不会随数值跳动。彩色小字用灰度抗锯齿，避免 ClearType 彩边。 -->
                 <!-- 与频谱刻度同一种画法：内嵌 Source Code Pro（OFL）+ 灰度抗锯齿 -->
-                <TextBlock x:Name="VolDb" Text="-1.9" FontFamily="/GSharpMinor;component/Assets/Fonts/#Roboto Mono" FontSize="14" FontWeight="Bold"
+                <TextBlock x:Name="VolDb" Text="-1.9" FontFamily="/GSharpMinor;component/Assets/Fonts/#Roboto Mono" FontSize="13"
                            VerticalAlignment="Center" Foreground="{DynamicResource PhosBrush}"
                            Width="46" TextAlignment="Right"
                            TextOptions.TextRenderingMode="Grayscale"/>
-                <TextBlock Text="dB" FontFamily="/GSharpMinor;component/Assets/Fonts/#Roboto Mono" FontSize="14" FontWeight="Bold" VerticalAlignment="Center"
+                <TextBlock Text="dB" FontFamily="/GSharpMinor;component/Assets/Fonts/#Roboto Mono" FontSize="13" VerticalAlignment="Center"
                            Margin="3,0,0,0" Foreground="{DynamicResource PhosBrush}"
                            TextOptions.TextRenderingMode="Grayscale"/>
                 <TextBlock x:Name="VolDbCaret" Text="▾" FontSize="10.5" VerticalAlignment="Center"

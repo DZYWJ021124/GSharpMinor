@@ -49,7 +49,7 @@
   </ItemGroup>
 
   <!-- 界面字体 Noto Sans SC（SIL OFL 1.1，允许内嵌分发）：
-       由系统 Noto Sans SC VF 实例化出 400/700 两档静态面，并子集到界面实际需要的
+       由系统 Noto Sans SC VF 实例化出 400/700 两档静态面，子集覆盖 拉丁/符号/假名/扩展A/基本区/兼容区，并集到界面实际需要的
        字符范围（拉丁 + CJK 基本区 + 标点/符号，去掉假名与韩文音节），两档共约 14MB。
        频谱区文字由 Skia 自绘，不经过这里。 -->
   <ItemGroup>
@@ -57,6 +57,9 @@
     <Resource Include="Assets\Fonts\NotoSansSC-Bold.ttf" />
     <Resource Include="Assets\Fonts\NOTICE-NotoSansSC.txt" />
     <!-- 等宽数字：顶部音量读数 + 频谱刻度共用（Roboto Mono, SIL OFL 1.1，子集后各 ~15KB） -->
+    <Resource Include="Assets\Fonts\NanumGothic-Regular.ttf" />
+    <Resource Include="Assets\Fonts\NanumGothic-Bold.ttf" />
+    <Resource Include="Assets\Fonts\OFL-NanumGothic.txt" />
     <Resource Include="Assets\Fonts\RobotoMono-Regular.ttf" />
     <Resource Include="Assets\Fonts\RobotoMono-Bold.ttf" />
     <Resource Include="Assets\Fonts\OFL-RobotoMono.txt" />
