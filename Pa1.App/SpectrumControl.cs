@@ -285,7 +285,7 @@ namespace Pa1.App
                     }
                 }
                 catch { }
-                if (_mono == null) _mono = SKTypeface.FromFamilyName("Consolas") ?? SKTypeface.Default;
+                if (_mono == null) _mono = SKTypeface.Default;   /* 不再按名字找系统等宽字体 */
             }
             return _mono;
         }
