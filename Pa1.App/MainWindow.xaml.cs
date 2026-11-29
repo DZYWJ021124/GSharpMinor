@@ -62,6 +62,8 @@ namespace Pa1.App
 
             InitializeComponent();
 
+            SpectrumControl.Perf.On = _perfOn;   /* --perf：开渲染探针（默认关，零开销） */
+
             /* 曲名字体：SkiaTitle 在首次渲染时按需解压/加载 TTF（失败则回退 WPF 文本）；
                不再在这里给 TextBlock 换 FontFamily——曲名已改用 Skia 自绘。 */
 
@@ -160,6 +162,8 @@ namespace Pa1.App
             /* 恢复排序档位（0 导入序 … 4 专辑 Z-A） */
             _sortMode = Settings.GetInt("sort", 0);
             if (_sortMode < 0 || _sortMode > 4) _sortMode = 0;
+            /* 频谱重绘上限（0 = 跟随刷新率，>0 = 硬上限；命令行 --spec-fps= 可覆盖） */
+            InitSpecFps(Settings.GetInt("specfps", 0));
             if (SortCombo != null) SortCombo.SelectedIndex = _sortMode;
             UpdateThemeBrushes();
             SetPage(Settings.Get("page", "analyzer"));
@@ -195,6 +199,12 @@ namespace Pa1.App
                     _sortMode = sv == "title-az" ? 1 : sv == "title-za" ? 2
                               : sv == "album-az" ? 3 : sv == "album-za" ? 4 : 0;
                     if (SortCombo != null) SortCombo.SelectedIndex = _sortMode;
+                }
+                else if (a.StartsWith("--spec-fps="))
+                {
+                    int sf;
+                    if (int.TryParse(a.Substring(11), NumberStyles.Integer, CultureInfo.InvariantCulture, out sf))
+                        InitSpecFps(sf);
                 }
                 else if (a == "--norm") _eng.SetNorm(true);
                 else if (a.StartsWith("--norm-target="))
@@ -264,6 +274,7 @@ namespace Pa1.App
             if (!_initDone) return;   /* 构造期间（XAML 属性事件）不落盘，防默认值覆盖用户设置 */
             if (VolSlider == null || _eng == null || _pl == null) return;
             Settings.Set("theme", Theme.Cur.Name);
+            Settings.Set("specfps", _specCap.ToString(CultureInfo.InvariantCulture));
             Settings.Set("dbfloor", AnalyzerMath.DbFloor.ToString(System.Globalization.CultureInfo.InvariantCulture));
             Settings.Set("exclusive", _eng.DevSvc.ExclusiveOn ? "1" : "0");
             Settings.Set("dsd.mode", _eng.DsdMode);
@@ -371,7 +382,14 @@ namespace Pa1.App
         {
             try
             {
+                long t0 = _perfOn ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
                 TickCore();
+                if (_perfOn)
+                {
+                    SpectrumControl.Perf.AddUi((System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0
+                        / System.Diagnostics.Stopwatch.Frequency);
+                    PerfTick();
+                }
                 _beatTicks++;
                 if (++_tickCount % 200 == 0)   /* 每 ~5s 心跳（含实测 FPS） */
                 {
@@ -445,12 +463,7 @@ namespace Pa1.App
             double kMA = 1 - Math.Pow(1 - 0.50, dt * 60), kMR = 1 - Math.Pow(1 - 0.10, dt * 60);
             _meterDb += (float)((rmsDb - _meterDb) * (rmsDb > _meterDb ? kMA : kMR));
             double lv = Math.Max(0, Math.Min(1, (_meterDb + 54) / 54));
-            MeterFill.Width = lv * MeterTrack.ActualWidth;
             bool sig = _eng.Rms > 0.012, clip = _eng.Clipped;
-            LedSignal.Fill = sig ? _ledOn : _ledOff;
-            LedClip.Fill = clip ? _ledClipOn : _ledOff;
-            GlowSig.Opacity = sig ? 0.85 : 0.0;
-            GlowClip.Opacity = clip ? 0.85 : 0.0;
 
             /* 频段平滑 + 峰值保持 */
             double kAtk = 1 - Math.Pow(1 - 0.55, dt * 60), kRel = 1 - Math.Pow(1 - 0.12, dt * 60);
@@ -468,15 +481,35 @@ namespace Pa1.App
                     peak[i] = Math.Max(disp[i], peak[i] - 20 * (float)dt);
             }
             SpecView.HasContent = _eng.IsLoaded || _eng.Rms > 0.001;
-            SpecView.InvalidateVisual();
 
-            /* 进度：几何每帧更新；文本只在内容变化时写（每帧拼串 + TextBlock 重排曾是 GC/渲染churn） */
+            /* 曲库页时分析仪整块是 Collapsed：不提交（连电平表/进度条都不可见），
+               分层窗口每帧合成本来就贵，看不见的就别画。 */
+            bool analyzerVisible = PageA != null && PageA.Visibility == Visibility.Visible;
+
+            /* 视觉提交统一走节流闸门（见 SpectrumGate）：默认跟随刷新率，
+               只在跟不上时自动降档；数据没变化则整帧跳过。 */
+            if (analyzerVisible && SpectrumGate(dt))
+            {
+                MeterFill.Width = lv * MeterTrack.ActualWidth;
+                LedSignal.Fill = sig ? _ledOn : _ledOff;
+                LedClip.Fill = clip ? _ledClipOn : _ledOff;
+                GlowSig.Opacity = sig ? 0.85 : 0.0;
+                GlowClip.Opacity = clip ? 0.85 : 0.0;
+                SpecView.InvalidateVisual();
+
+                if (!_scrubbing && _eng.IsLoaded)
+                {
+                    double pos = _eng.Position, len = _eng.Length;
+                    double ratio = len > 0 ? pos / len : 0;
+                    ScrubHead.X1 = ScrubHead.X2 = ratio * ScrubTrack.ActualWidth;
+                    ScrubFill.Width = ratio * ScrubTrack.ActualWidth;
+                }
+            }
+
+            /* 文本只在内容变化时写（每帧拼串 + TextBlock 重排曾是 GC/渲染 churn） */
             if (!_scrubbing && _eng.IsLoaded)
             {
                 double pos = _eng.Position, len = _eng.Length;
-                double ratio = len > 0 ? pos / len : 0;
-                ScrubHead.X1 = ScrubHead.X2 = ratio * ScrubTrack.ActualWidth;
-                ScrubFill.Width = ratio * ScrubTrack.ActualWidth;
                 string ts = Fmt(pos), tl = Fmt(len);
                 if (ts != _lastTimeNow) { TimeNow.Text = ts; _lastTimeNow = ts; }
                 if (tl != _lastTimeTotal) { TimeTotal.Text = tl; _lastTimeTotal = tl; }
@@ -486,6 +519,95 @@ namespace Pa1.App
                     _lastSubT = ts; _lastSubL = tl;
                 }
             }
+        }
+
+        /* ════════ 频谱重绘节流 ════════
+           分层窗口每帧要把整张位图重传并整窗合成，这是真正的成本（Skia 绘制本身约 1ms）。
+           默认不人为限速：跟随显示器刷新率，改成「只在跟不上时自动降档」——
+           档位 0 不限速 → 45fps → 30fps → 24fps，负载恢复再逐档升回。
+           想省电/降温可以 --spec-fps=60（写入 Settings "specfps"；0 = 跟随刷新率）。 */
+        int _specCap;              /* 0 = 跟随刷新率；>0 = 硬上限 */
+        int _specDegrade;          /* 0..3 过载降档 */
+        static readonly int[] DegradeFps = { 0, 45, 30, 24 };
+        double _specAcc;
+        double _specSlowAcc, _specFastAcc;
+
+        void InitSpecFps(int cap)
+        {
+            if (cap < 0) cap = 0;
+            if (cap > 0 && cap < 24) cap = 24;
+            if (cap > 240) cap = 240;
+            _specCap = cap;
+            _specDegrade = 0;
+        }
+
+        bool SpectrumGate(double dt)
+        {
+            double frameMs = dt * 1000.0;
+
+            /* 目标间隔：硬上限与降档里更严的那个；0 表示不限速 */
+            double target = _specCap > 0 ? 1000.0 / _specCap : 0.0;
+            int dfps = DegradeFps[_specDegrade];
+            if (dfps > 0)
+            {
+                double t2 = 1000.0 / dfps;
+                if (target <= 0 || t2 < target) target = t2;
+            }
+
+            /* 自适应：长期跟不上就降档，明显有余量就升档 */
+            double refMs = target > 0 ? target : 1000.0 / 60.0;
+            if (frameMs > refMs * 1.6) { _specSlowAcc += dt; _specFastAcc = 0; }
+            else if (frameMs < refMs * 0.95) { _specFastAcc += dt; _specSlowAcc = 0; }
+            else { _specSlowAcc = 0; _specFastAcc = 0; }
+            if (_specSlowAcc > 0.5 && _specDegrade < DegradeFps.Length - 1) { _specDegrade++; _specSlowAcc = 0; }
+            else if (_specFastAcc > 4.0 && _specDegrade > 0) { _specDegrade--; _specFastAcc = 0; }
+
+            bool changed = SpectrumChanged();
+            if (!changed)
+            {
+                /* 数据没变：不提交，也不累计（避免恢复播放时补一帧突跳） */
+                if (target > 0) _specAcc = Math.Min(_specAcc, target);
+                if (SpectrumControl.Perf.On) SpectrumControl.Perf.Skips++;
+                return false;
+            }
+            if (target <= 0) return true;                 /* 不限速：每个合成帧都提交 */
+
+            _specAcc += frameMs;
+            if (_specAcc < target - 0.5) return false;
+            _specAcc = 0;
+            return true;
+        }
+
+        /* 数据变化检测：每 4 个频段比一次 float 位值 + HOLD/量程/有内容状态。
+           预分配快照数组，比较与拷贝都无分配。 */
+        float[] _sigDisp, _sigPeak;
+        int _sigState = -1;
+
+        bool SpectrumChanged()
+        {
+            var disp = SpecView.Disp;
+            var peak = SpecView.Peak;
+            int state = SpecView.StateStamp;
+            if (_sigDisp == null)
+            {
+                _sigDisp = new float[AnalyzerMath.BandN];
+                _sigPeak = new float[AnalyzerMath.BandN];
+            }
+            bool changed = state != _sigState;
+            if (!changed)
+            {
+                for (int i = 0; i < AnalyzerMath.BandN; i += 4)
+                {
+                    if (disp[i] != _sigDisp[i] || peak[i] != _sigPeak[i]) { changed = true; break; }
+                }
+            }
+            if (changed)
+            {
+                Array.Copy(disp, _sigDisp, AnalyzerMath.BandN);
+                Array.Copy(peak, _sigPeak, AnalyzerMath.BandN);
+                _sigState = state;
+            }
+            return changed;
         }
 
         string _lastTimeNow, _lastTimeTotal, _lastSubT, _lastSubL;
@@ -941,6 +1063,33 @@ namespace Pa1.App
         bool _grabValid;            /* _dragArmAt 里存着本次按下的抓握点 */
         POINTAPI _dragArmAt;
         readonly bool _traceWindow = Environment.GetCommandLineArgs().Contains("--window-trace");
+
+        /* --perf：每秒把帧率与频谱各段耗时写进 %TEMP%\GSharpMinor-perf.log（平时零开销） */
+        readonly bool _perfOn = Array.IndexOf(Environment.GetCommandLineArgs(), "--perf") >= 0;
+        DateTime _perfLast;
+        int _perfTicks;
+
+        void PerfTick()
+        {
+            SpectrumControl.Perf.UiTicks++;
+            _perfTicks++;
+            var nowT = DateTime.UtcNow;
+            if (_perfLast == default(DateTime)) { _perfLast = nowT; return; }
+            double sec = (nowT - _perfLast).TotalSeconds;
+            if (sec < 1.0) return;
+            int fps = (int)Math.Round(_perfTicks / sec);
+            try
+            {
+                File.AppendAllText(Path.Combine(Path.GetTempPath(), "GSharpMinor-perf.log"),
+                    SpectrumControl.Perf.Flush(fps)
+                    + " page=" + _page + " A=" + (PageA != null ? PageA.Visibility.ToString() : "-")
+                    + " B=" + (PageB != null ? PageB.Visibility.ToString() : "-")
+                    + Environment.NewLine);
+            }
+            catch { }
+            _perfLast = nowT;
+            _perfTicks = 0;
+        }
         int _lastTraceHit = int.MinValue;   /* 诊断：hit 值变化才记，避免刷屏 */
 
         void TraceWindow(IntPtr hwnd, string reason)

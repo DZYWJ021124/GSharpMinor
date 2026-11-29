@@ -59,6 +59,12 @@ namespace Pa1.App
 
         public void SetFrozen(bool f) { _frozen = f; }
 
+        /// <summary>与数据无关的状态指纹（有内容/HOLD/量程）：重绘节流用它判断"没必要重画"。</summary>
+        public int StateStamp
+        {
+            get { return (HasContent ? 1 : 0) | (_frozen ? 2 : 0) | ((int)DbFloor << 2); }
+        }
+
         double DbToY(double db, double h)
         {
             double t = (db - DbFloor) / (DbCeil - DbFloor);
@@ -79,10 +85,17 @@ namespace Pa1.App
         {
             /* PrintWindow/重绘可能重入渲染回调——单飞保护 */
             if (System.Threading.Interlocked.Exchange(ref _painting, 1) == 1) return;
+            long t0 = Perf.On ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
             try { PaintCore(e); }
             catch { /* 渲染异常不杀进程 */ }
-            finally { System.Threading.Interlocked.Exchange(ref _painting, 0); }
+            finally
+            {
+                System.Threading.Interlocked.Exchange(ref _painting, 0);
+                if (Perf.On) Perf.AddFrame(t0);
+            }
         }
+
+        internal static readonly PerfStats Perf = new PerfStats();
 
         void PaintCore(SKPaintSurfaceEventArgs e)
         {
@@ -101,6 +114,123 @@ namespace Pa1.App
             double bw = Math.Max(0.5, step - gap);
             double barInset = (step - bw) / 2;
 
+            Perf.BeginSection();
+
+            /* 静态层（网格 / dB 标尺 / 频率刻度）预先录进 SKPicture：
+               每帧只是重放一张图，省掉 50 多条 DrawLine 与 20 多次文字栅格化；
+               只有尺寸 / 主题 / 量程变化时才重新录制。
+               逐像素结果与逐帧绘制完全一致（Skia 录制-重放是确定性的）。 */
+            DrawStaticLayer(c, W, H, x0, areaW);
+
+            Perf.EndSection(PerfStats.SecGrid);
+
+            /* 斜纹带（disp 与 peak 之间）：图案着色器一次填充（O(面积) 单遍）。
+               位图瓦片相位特意避开瓦片角（条纹中心 x+y=p/2、3p/2 过边中点），
+               条纹是超出边界被裁切的填充平行四边形——无端点 AA 圆帽 → 无珠串颗粒感 */
+            {
+                var path = _hatchPath;
+                path.Reset();
+                path.MoveTo((float)x0, (float)DbToY(Disp[0], H));
+                for (int i = 1; i < BandN; i++) path.LineTo((float)(x0 + step * (i + 0.5)), (float)DbToY(Disp[i], H));
+                path.LineTo((float)(x0 + areaW), (float)DbToY(Disp[BandN - 1], H));
+                path.LineTo((float)(x0 + areaW), (float)DbToY(Peak[BandN - 1], H));
+                for (int i = BandN - 1; i >= 0; i--) path.LineTo((float)(x0 + step * (i + 0.5)), (float)DbToY(Peak[i], H));
+                path.LineTo((float)x0, (float)DbToY(Peak[0], H));
+                path.Close();
+                c.DrawPath(path, _pHatch);
+            }
+            Perf.EndSection(PerfStats.SecHatch);
+
+            /* 频谱柱：干净渐变柱体（外扩矩形假辉光已被否掉——柱条旁的色块毫无意义且劣化观感） */
+            double baseY = DbToY(DbFloor, H);
+            for (int i = 0; i < BandN; i++)
+            {
+                double y = DbToY(Disp[i], H);
+                float h = (float)Math.Max(2, baseY - y);
+                float bx = (float)(x0 + step * i + barInset);
+                /* 画布矩阵缩放到柱体（单位渐变 (0,0)-(0,1) 随 CTM 映射）——
+                   不用 WithLocalMatrix：每帧 160 个临时 SKShader 泄漏曾把帧率拖衰 */
+                c.Save();
+                c.Translate(bx, (float)y);
+                c.Scale((float)bw, h);
+                c.DrawRect(0, 0, 1, 1, _pFill);
+                c.Restore();
+            }
+            Perf.EndSection(PerfStats.SecBars);
+
+            /* 峰值线 + 峰点 */
+            {
+                var pl = _peakPath;
+                pl.Reset();
+                pl.MoveTo((float)x0, (float)DbToY(Peak[0], H));
+                for (int i = 1; i < BandN; i++) pl.LineTo((float)(x0 + step * (i + 0.5)), (float)DbToY(Peak[i], H));
+                pl.LineTo((float)(x0 + areaW), (float)DbToY(Peak[BandN - 1], H));
+                c.DrawPath(pl, _pPeakLine);
+                for (int i = 0; i < BandN; i++)
+                {
+                    float py = (float)DbToY(Peak[i], H);
+                    if (py < baseY - 2)
+                        c.DrawRect((float)(x0 + step * i + barInset), py, (float)bw, 1.5f, _pPeakDot);
+                }
+            }
+            Perf.EndSection(PerfStats.SecPeak);
+
+            /* 空闲提示：G|S 词隙中点对齐 1kHz 栅格线（用户定：词隙中点贴 1k 线，
+               而非全串墨迹中心——视觉上以两词之间的空隙为中点）。
+               Y 垂直居中绘图区、与电平档位无关。 */
+            if (!HasContent)
+            {
+                /* 词隙中点 = (左词墨迹右缘 + 右词墨迹左缘)/2；
+                   右词在整串中的起点 = 前缀 advance（含词间空格） */
+                int sp = IdleText.IndexOf(' ');
+                string wL = sp > 0 ? IdleText.Substring(0, sp) : IdleText;
+                string wR = sp > 0 ? IdleText.Substring(sp + 1) : "";
+                var bL = new SKRect();
+                _pIdle.MeasureText(wL, ref bL);
+                float advToR = _pIdle.MeasureText(IdleText.Substring(0, sp > 0 ? sp + 1 : IdleText.Length));
+                var bR = new SKRect();
+                _pIdle.MeasureText(wR, ref bR);
+                double gapMid = (bL.Right + advToR + bR.Left) / 2;
+                var fm = _pIdle.FontMetrics;
+                double cx = x0 + AnalyzerMath.FToX(1000) * areaW, cy = PadTop + (H - (PadTop + PadBottom)) / 2;
+                float y = (float)(cy - (fm.Ascent + fm.Descent) / 2);
+                c.DrawText(IdleText, (float)(cx - gapMid), y, _pIdle);
+            }
+
+            /* HOLD 徽标 */
+            if (_frozen && HasContent)
+            {
+                c.DrawText("HOLD", (float)x0 + 6, (float)(PadTop + 14), _pHold);
+            }
+            Perf.EndSection(PerfStats.SecMisc);
+        }
+
+        /* ════════ 静态层：网格 / dB 标尺 / 频率刻度（尺寸·主题·量程变化才重录） ════════ */
+        SKPicture _staticLayer;
+        int _staticW, _staticH;
+        ThemePal _staticTheme;
+        double _staticFloor;
+
+        void DrawStaticLayer(SKCanvas c, double W, double H, double x0, double areaW)
+        {
+            int iw = (int)Math.Round(W), ih = (int)Math.Round(H);
+            if (_staticLayer == null || _staticW != iw || _staticH != ih ||
+                !ReferenceEquals(_staticTheme, Theme.Cur) || _staticFloor != DbFloor)
+            {
+                if (_staticLayer != null) { _staticLayer.Dispose(); _staticLayer = null; }
+                using (var rec = new SKPictureRecorder())
+                {
+                    var sc = rec.BeginRecording(new SKRect(0, 0, (float)W, (float)H));
+                    PaintStaticCommands(sc, W, H, x0, areaW);
+                    _staticLayer = rec.EndRecording();
+                }
+                _staticW = iw; _staticH = ih; _staticTheme = Theme.Cur; _staticFloor = DbFloor;
+            }
+            c.DrawPicture(_staticLayer);
+        }
+
+        void PaintStaticCommands(SKCanvas c, double W, double H, double x0, double areaW)
+        {
             /* 网格：dB 横线 + 对数频率纵栅格（主栅格 100/1K/10K 重线，2~9× 次栅格淡线） */
             foreach (var g in FreqGrid)
             {
@@ -135,82 +265,6 @@ namespace Pa1.App
                     c.DrawRect((float)(x - 0.5), (float)(axisY - 13), 1, 6, _pTick);
                     c.DrawText(g.label, tx, (float)axisY, _pTickTx);
                 }
-            }
-
-            /* 斜纹带（disp 与 peak 之间）：图案着色器一次填充（O(面积) 单遍）。
-               位图瓦片相位特意避开瓦片角（条纹中心 x+y=p/2、3p/2 过边中点），
-               条纹是超出边界被裁切的填充平行四边形——无端点 AA 圆帽 → 无珠串颗粒感 */
-            {
-                var path = _hatchPath;
-                path.Reset();
-                path.MoveTo((float)x0, (float)DbToY(Disp[0], H));
-                for (int i = 1; i < BandN; i++) path.LineTo((float)(x0 + step * (i + 0.5)), (float)DbToY(Disp[i], H));
-                path.LineTo((float)(x0 + areaW), (float)DbToY(Disp[BandN - 1], H));
-                path.LineTo((float)(x0 + areaW), (float)DbToY(Peak[BandN - 1], H));
-                for (int i = BandN - 1; i >= 0; i--) path.LineTo((float)(x0 + step * (i + 0.5)), (float)DbToY(Peak[i], H));
-                path.LineTo((float)x0, (float)DbToY(Peak[0], H));
-                path.Close();
-                c.DrawPath(path, _pHatch);
-            }
-
-            /* 频谱柱：干净渐变柱体（外扩矩形假辉光已被否掉——柱条旁的色块毫无意义且劣化观感） */
-            double baseY = DbToY(DbFloor, H);
-            for (int i = 0; i < BandN; i++)
-            {
-                double y = DbToY(Disp[i], H);
-                float h = (float)Math.Max(2, baseY - y);
-                float bx = (float)(x0 + step * i + barInset);
-                /* 画布矩阵缩放到柱体（单位渐变 (0,0)-(0,1) 随 CTM 映射）——
-                   不用 WithLocalMatrix：每帧 160 个临时 SKShader 泄漏曾把帧率拖衰 */
-                c.Save();
-                c.Translate(bx, (float)y);
-                c.Scale((float)bw, h);
-                c.DrawRect(0, 0, 1, 1, _pFill);
-                c.Restore();
-            }
-
-            /* 峰值线 + 峰点 */
-            {
-                var pl = _peakPath;
-                pl.Reset();
-                pl.MoveTo((float)x0, (float)DbToY(Peak[0], H));
-                for (int i = 1; i < BandN; i++) pl.LineTo((float)(x0 + step * (i + 0.5)), (float)DbToY(Peak[i], H));
-                pl.LineTo((float)(x0 + areaW), (float)DbToY(Peak[BandN - 1], H));
-                c.DrawPath(pl, _pPeakLine);
-                for (int i = 0; i < BandN; i++)
-                {
-                    float py = (float)DbToY(Peak[i], H);
-                    if (py < baseY - 2)
-                        c.DrawRect((float)(x0 + step * i + barInset), py, (float)bw, 1.5f, _pPeakDot);
-                }
-            }
-
-            /* 空闲提示：G|S 词隙中点对齐 1kHz 栅格线（用户定：词隙中点贴 1k 线，
-               而非全串墨迹中心——视觉上以两词之间的空隙为中点）。
-               Y 垂直居中绘图区、与电平档位无关。 */
-            if (!HasContent)
-            {
-                /* 词隙中点 = (左词墨迹右缘 + 右词墨迹左缘)/2；
-                   右词在整串中的起点 = 前缀 advance（含词间空格） */
-                int sp = IdleText.IndexOf(' ');
-                string wL = sp > 0 ? IdleText.Substring(0, sp) : IdleText;
-                string wR = sp > 0 ? IdleText.Substring(sp + 1) : "";
-                var bL = new SKRect();
-                _pIdle.MeasureText(wL, ref bL);
-                float advToR = _pIdle.MeasureText(IdleText.Substring(0, sp > 0 ? sp + 1 : IdleText.Length));
-                var bR = new SKRect();
-                _pIdle.MeasureText(wR, ref bR);
-                double gapMid = (bL.Right + advToR + bR.Left) / 2;
-                var fm = _pIdle.FontMetrics;
-                double cx = x0 + AnalyzerMath.FToX(1000) * areaW, cy = PadTop + (H - (PadTop + PadBottom)) / 2;
-                float y = (float)(cy - (fm.Ascent + fm.Descent) / 2);
-                c.DrawText(IdleText, (float)(cx - gapMid), y, _pIdle);
-            }
-
-            /* HOLD 徽标 */
-            if (_frozen && HasContent)
-            {
-                c.DrawText("HOLD", (float)x0 + 6, (float)(PadTop + 14), _pHold);
             }
         }
 
