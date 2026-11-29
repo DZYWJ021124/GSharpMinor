@@ -205,9 +205,11 @@ namespace Pa1.App
                 }
                 else if (a.StartsWith("--spec-fps="))
                 {
+                    /* 30 / 60 / 90 / 120 / 0（或 max/inf/unlimited = 不限）；其它值收敛到最近档位 */
+                    string sv = a.Substring(11).Trim().ToLowerInvariant();
                     int sf;
-                    if (int.TryParse(a.Substring(11), NumberStyles.Integer, CultureInfo.InvariantCulture, out sf))
-                        InitSpecFps(sf);
+                    if (sv == "max" || sv == "inf" || sv == "unlimited" || sv == "none") InitSpecFps(0);
+                    else if (int.TryParse(sv, NumberStyles.Integer, CultureInfo.InvariantCulture, out sf)) InitSpecFps(sf);
                 }
                 else if (a == "--norm") _eng.SetNorm(true);
                 else if (a.StartsWith("--norm-target="))
@@ -491,7 +493,7 @@ namespace Pa1.App
 
             /* 视觉提交统一走节流闸门（见 SpectrumGate）：默认跟随刷新率，
                只在跟不上时自动降档；数据没变化则整帧跳过。 */
-            if (analyzerVisible && SpectrumGate(dt))
+            if (analyzerVisible && SpectrumGate())
             {
                 MeterFill.Width = lv * MeterTrack.ActualWidth;
                 LedSignal.Fill = sig ? _ledOn : _ledOff;
@@ -524,60 +526,79 @@ namespace Pa1.App
             }
         }
 
-        /* ════════ 频谱重绘节流 ════════
+        /* ════════ 频谱刷新上限 ════════
            分层窗口每帧要把整张位图重传并整窗合成，这是真正的成本（Skia 绘制本身约 1ms）。
-           默认不人为限速：跟随显示器刷新率，改成「只在跟不上时自动降档」——
-           档位 0 不限速 → 45fps → 30fps → 24fps，负载恢复再逐档升回。
-           想省电/降温可以 --spec-fps=60（写入 Settings "specfps"；0 = 跟随刷新率）。 */
-        int _specCap;              /* 0 = 跟随刷新率；>0 = 硬上限 */
-        int _specDegrade;          /* 0..3 过载降档 */
-        static readonly int[] DegradeFps = { 0, 45, 30, 24 };
-        double _specAcc;
-        double _specSlowAcc, _specFastAcc;
+           档位固定为 30 / 60 / 90 / 120 / 不限（0）：数值即每秒提交上限，"不限"跟随显示器刷新率。
+           面板上的 FPS · … 按钮循环切换；--spec-fps=N（或 max）与 Settings "specfps" 可固定。 */
+        static readonly int[] SpecFpsOptions = { 30, 60, 90, 120, 0 };
+        int _specCap;
+        long _specTickTs;          /* 上次进入闸门时刻 */
+        double _specBudget;        /* 时间预算余额（ms） */
+
+        /* 把手里的任何值收敛到档位上（命令行 / 旧配置里可能有 45、144 之类） */
+        static int SnapSpecFps(int cap)
+        {
+            if (cap <= 0) return 0;
+            int best = SpecFpsOptions[0], bestD = int.MaxValue;
+            foreach (int o in SpecFpsOptions)
+            {
+                if (o == 0) continue;
+                int d = Math.Abs(o - cap);
+                if (d < bestD) { bestD = d; best = o; }
+            }
+            return best;
+        }
 
         void InitSpecFps(int cap)
         {
-            if (cap < 0) cap = 0;
-            if (cap > 0 && cap < 24) cap = 24;
-            if (cap > 240) cap = 240;
-            _specCap = cap;
-            _specDegrade = 0;
+            _specCap = SnapSpecFps(cap);
+            _specBudget = 0;
+            _specTickTs = 0;
         }
 
-        bool SpectrumGate(double dt)
+        string SpecFpsLabel()
         {
-            double frameMs = dt * 1000.0;
+            return _specCap > 0 ? "FPS · " + _specCap : "FPS · MAX";
+        }
 
-            /* 目标间隔：硬上限与降档里更严的那个；0 表示不限速 */
-            double target = _specCap > 0 ? 1000.0 / _specCap : 0.0;
-            int dfps = DegradeFps[_specDegrade];
-            if (dfps > 0)
-            {
-                double t2 = 1000.0 / dfps;
-                if (target <= 0 || t2 < target) target = t2;
-            }
+        void BtnFps_Click(object s, RoutedEventArgs e)
+        {
+            int idx = Array.IndexOf(SpecFpsOptions, _specCap);
+            if (idx < 0) idx = 0;
+            idx = (idx + 1) % SpecFpsOptions.Length;      /* 30 → 60 → 90 → 120 → 不限 → 30 */
+            InitSpecFps(SpecFpsOptions[idx]);
+            if (BtnFps != null) BtnFps.Content = SpecFpsLabel();
+            if (SpecView != null) SpecView.InvalidateVisual();
+            Persist();
+        }
 
-            /* 自适应：长期跟不上就降档，明显有余量就升档 */
-            double refMs = target > 0 ? target : 1000.0 / 60.0;
-            if (frameMs > refMs * 1.6) { _specSlowAcc += dt; _specFastAcc = 0; }
-            else if (frameMs < refMs * 0.95) { _specFastAcc += dt; _specSlowAcc = 0; }
-            else { _specSlowAcc = 0; _specFastAcc = 0; }
-            if (_specSlowAcc > 0.5 && _specDegrade < DegradeFps.Length - 1) { _specDegrade++; _specSlowAcc = 0; }
-            else if (_specFastAcc > 4.0 && _specDegrade > 0) { _specDegrade--; _specFastAcc = 0; }
+        bool SpectrumGate()
+        {
+            /* 时间预算累加（减去目标而不是清零）：合成帧距本来就不均匀（有的 8ms、有的 25ms），
+               只在整数帧上提交会把低档位量化成 2/3 目标；保留余额可让平均速率精确落在档位上。 */
+            long now = System.Diagnostics.Stopwatch.GetTimestamp();
+            double elapsed = _specTickTs != 0
+                ? (now - _specTickTs) * 1000.0 / System.Diagnostics.Stopwatch.Frequency : 0;
+            _specTickTs = now;
+            if (elapsed < 0 || elapsed > 250) elapsed = 0;     /* 首帧/卡顿：不计入预算 */
 
             bool changed = SpectrumChanged();
             if (!changed)
             {
-                /* 数据没变：不提交，也不累计（避免恢复播放时补一帧突跳） */
-                if (target > 0) _specAcc = Math.Min(_specAcc, target);
+                /* 数据没变（暂停 / 静音 / HOLD）：不提交，并清空预算（恢复播放时不会立刻补一帧） */
                 if (SpectrumControl.Perf.On) SpectrumControl.Perf.Skips++;
+                _specBudget = 0;
                 return false;
             }
-            if (target <= 0) return true;                 /* 不限速：每个合成帧都提交 */
+            if (_specCap <= 0) return true;                   /* 不限：每个合成帧都提交 */
 
-            _specAcc += frameMs;
-            if (_specAcc < target - 0.5) return false;
-            _specAcc = 0;
+            double target = 1000.0 / _specCap;
+            /* 单次间隔最多记 2 个目标：卡顿时丢帧而不是攒一堆信用（否则恢复瞬间会连发几帧） */
+            if (elapsed > target * 2) elapsed = target * 2;
+            _specBudget += elapsed;
+            if (_specBudget < target) return false;
+            _specBudget -= target;
+            if (_specBudget > target * 2) _specBudget = target * 2;
             return true;
         }
 
@@ -734,6 +755,7 @@ namespace Pa1.App
             BtnTheme.SetResourceReference(ForegroundProperty, isDark ? "PhosBrush" : "AmberBrush");
             BtnMode.Content = _pl.Mode.Label;
             BtnRange.Content = "Range · " + (int)AnalyzerMath.DbFloor + "dB";
+            if (BtnFps != null) BtnFps.Content = SpecFpsLabel();
 
             if (_eng.Error != null) ChainReadout.Text += "  ·  " + _eng.Error;
         }

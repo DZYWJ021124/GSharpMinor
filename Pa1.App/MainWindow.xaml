@@ -633,6 +633,8 @@
                     Margin="10,0,0,0" ToolTip="频谱量程下限（R 循环切换）"/>
             <Button x:Name="BtnNorm" Content="NORM · OFF" Click="BtnNorm_Click" Style="{StaticResource TxtBtn}"
                     Margin="10,0,0,0" ToolTip="响度归一化：目标 -18 LUFS（ReplayGain 标签优先，缺失自动扫描；N 键开关）"/>
+            <Button x:Name="BtnFps" Content="FPS · MAX" Click="BtnFps_Click" Style="{StaticResource TxtBtn}"
+                    Margin="10,0,0,0" ToolTip="频谱刷新上限：30 / 60 / 90 / 120 / 不限（点击循环；越低越省电）"/>
           </StackPanel>
 
           <!-- 电平 / 音量 / 输出 -->
