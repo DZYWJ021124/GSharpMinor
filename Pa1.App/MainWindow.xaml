@@ -544,16 +544,30 @@
             <!-- dB 读数：点开下拉面板用滑杆调音量 -->
             <Border x:Name="VolDbBtn" Background="Transparent" Cursor="Hand" Padding="4,2,2,2"
                     Margin="0,0,0,0" MouseLeftButtonDown="VolDbBtn_MouseDown">
-              <StackPanel Orientation="Horizontal">
+              <StackPanel Orientation="Horizontal" TextOptions.TextFormattingMode="Display">
                 <!-- 数字与单位分开：数字进固定宽度框（右对齐），"dB" 是常驻标签。
                      这样整串再长也不会把字符裁掉（之前 Width=56 把 B 截了一半），
                      总宽也不会随数值跳动。彩色小字用灰度抗锯齿，避免 ClearType 彩边。 -->
-                <!-- 与频谱刻度同一种画法：内嵌 Source Code Pro（OFL）+ 灰度抗锯齿 -->
-                <TextBlock x:Name="VolDb" Text="-1.9" FontFamily="/GSharpMinor;component/Assets/Fonts/#Roboto Mono" FontSize="13"
+                <!-- 画法：内嵌 Roboto Mono（OFL）+ 灰度抗锯齿。两处刻意不对称的处理：
+                     ① TextFormattingMode=Display（只作用于本读数，不动窗口级 Ideal）——
+                        Ideal 的亚像素定位让步进 0.6em=15.6px 落在不同相位，两个相同的 0
+                        抗锯齿毛边不一样（「0.0 两个零不一样」的说不清观感）；Display 整数
+                        吸附后同形字逐像素相同（实测验证）。
+                     ② 全串 Bold（数字与 dB 同字重）——Roboto Mono Regular 的 B 中横偏上
+                        （上字怀小下字怀大），光栅化后 5:7 失衡明显，Bold 的 B 上下字怀对称；
+                        数字起初保持 Regular 是怕斜杠零字怀被挤死（bea3bfb 教训），但 14px
+                        下 Bold 零的字怀仍有 4px 高、可读，而 Regular 数字 + Bold 单位
+                        「数字轻、单位重」视觉割裂（用户实测反馈），故全串 Bold 求平衡。
+                     ③ FontSize=14（不是 13）：13px@200% 的 em=26px、B 字高 18.5px 非整数，
+                        WPF 灰度光栅化压进 18 行，Bold 三横（各 3px）放不下被削掉顶横一行
+                        （「上方缺了一块」）；14px 的 em=28px、字高 19.9px≈20 行，三横完整，
+                        且斜杠零字怀更开阔。
+                        字重/字号迭代史见 008f81f / bea3bfb / fab1440 / 68bfb87。 -->
+                <TextBlock x:Name="VolDb" Text="-1.9" FontFamily="/GSharpMinor;component/Assets/Fonts/#Roboto Mono" FontSize="14" FontWeight="Bold"
                            VerticalAlignment="Center" Foreground="{DynamicResource PhosBrush}"
                            Width="46" TextAlignment="Right"
                            TextOptions.TextRenderingMode="Grayscale"/>
-                <TextBlock Text="dB" FontFamily="/GSharpMinor;component/Assets/Fonts/#Roboto Mono" FontSize="13" VerticalAlignment="Center"
+                <TextBlock Text="dB" FontFamily="/GSharpMinor;component/Assets/Fonts/#Roboto Mono" FontSize="14" FontWeight="Bold" VerticalAlignment="Center"
                            Margin="3,0,0,0" Foreground="{DynamicResource PhosBrush}"
                            TextOptions.TextRenderingMode="Grayscale"/>
                 <TextBlock x:Name="VolDbCaret" Text="▾" FontSize="10.5" VerticalAlignment="Center"
@@ -845,6 +859,9 @@
                           Foreground="{DynamicResource PhosDimBrush}" DockPanel.Dock="Left" VerticalAlignment="Center" FontWeight="Bold"/>
           <TextBlock x:Name="PlStats" Text="0 TRACKS"
                           FontSize="9.5" Foreground="{DynamicResource PhosDimBrush}" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="14,0,0,0"/>
+          <!-- 移出曲库：右键菜单与 Del 键之外的显式入口（否则功能藏起来等于没有） -->
+          <Button x:Name="BtnRemove" Content="− 移出曲库" Click="RemoveSelected_Click" Style="{StaticResource TxtBtn}"
+                  DockPanel.Dock="Right" Margin="12,0,0,0" IsEnabled="False" ToolTip="把选中的曲目移出曲库（不删除磁盘文件）"/>
           <!-- 排序：歌名/专辑 × 正倒序 四档分开 + 导入序还原。
                Items 由代码喂字符串（显式 ComboBoxItem 进 SelectionBoxItem 在自定义模板下不渲染） -->
           <ComboBox x:Name="SortCombo" Style="{StaticResource DevCombo}" DockPanel.Dock="Right"
@@ -859,14 +876,22 @@
                边界（36px 一跳）回灌给滑块——就是拖动的"阶梯感"；像素滚动拖动全程连续。
                滚轮的整行吸附由 PreviewMouseWheel 接管（滚轮 → 整行步进+对齐行边界） -->
           <DataGrid x:Name="TrackList" AutoGenerateColumns="False" CanUserAddRows="False"
-                    IsReadOnly="True" SelectionUnit="FullRow" CanUserSortColumns="False"
+                    IsReadOnly="True" SelectionUnit="FullRow" SelectionMode="Extended" CanUserSortColumns="False"
                     MouseDoubleClick="TrackList_MouseDoubleClick" PreviewMouseWheel="TrackList_PreviewMouseWheel"
+                    SelectionChanged="TrackList_SelectionChanged" KeyDown="TrackList_KeyDown"
+                    PreviewMouseRightButtonDown="TrackList_PreviewMouseRightButtonDown"
                     HeadersVisibility="Column"
                     Background="Transparent" RowBackground="Transparent" AlternatingRowBackground="Transparent"
                     ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Auto"
                     VirtualizingPanel.ScrollUnit="Pixel"
                     GridLinesVisibility="None"
                     FontFamily="{StaticResource UiFont}" FontSize="11.5" RowHeight="36" BorderThickness="0">
+            <DataGrid.ContextMenu>
+              <!-- 只把曲目移出曲库，不碰磁盘文件：删文件是不可逆操作，不该混在右键菜单里 -->
+              <ContextMenu>
+                <MenuItem Header="移出曲库" InputGestureText="Del" Click="RemoveSelected_Click"/>
+              </ContextMenu>
+            </DataGrid.ContextMenu>
             <DataGrid.RowStyle>
               <!-- 显式极简模板：默认模板内置 IsSelected 触发器会把文字刷成系统高亮白，
                    必须整个换掉；触发器直指命名 Border 才是最终渲染层 -->

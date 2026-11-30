@@ -49,6 +49,23 @@ namespace Pa1.Core
             ModeIdx = (ModeIdx + 1) % PlayMode.All.Length;
         }
 
+        /// <summary>从曲库移出一条（索引即当前播放序列的索引空间）。
+        ///
+        /// CurIdx 必须跟着挪，否则删除后每次切歌都会落到别的曲目上：
+        ///   · 移的是当前曲目之前 → 下标左移一位，仍指着同一首歌
+        ///   · 移的就是当前曲目   → 置 -1（音频还在放，但它在列表里已无位置，
+        ///                          再按上一首/下一首从列表开头重新推进）
+        ///   · 移的是当前曲目之后 → 下标不变
+        /// 越界索引静默忽略，调用方不必先做边界检查。</summary>
+        public void RemoveAt(int index)
+        {
+            if (index < 0 || index >= _tracks.Count) return;
+            _tracks.RemoveAt(index);
+            if (CurIdx >= 0)
+                CurIdx = index == CurIdx ? -1 : (index < CurIdx ? CurIdx - 1 : CurIdx);
+            _shuffleSig = "";             /* 洗牌序列已失效，下次 OrderedSeq 重建 */
+        }
+
         public void InvalidateShuffle()
         {
             _shuffleSig = "";

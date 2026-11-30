@@ -1036,6 +1036,54 @@ namespace Pa1.Tests
                     "ex=" + ex + " dup=" + dup + " n=" + fresh2.Count);
             }
 
+            /* ── 曲库删除（MainWindow.RemoveTracks 依赖的不变量：两份列表同索引、CurIdx 跟着挪） ── */
+            {
+                PlaylistEngine NewLib(int n, int cur)
+                {
+                    var e = new PlaylistEngine(seed: 7);
+                    for (int i = 0; i < n; i++)
+                        e.Tracks.Add(new TrackMeta { Title = "T" + i, Album = "A" });
+                    e.CurIdx = cur;
+                    return e;
+                }
+
+                var e1 = NewLib(5, 3);
+                e1.RemoveAt(1);
+                Ok("RemoveAt 删当前曲目之前 → 下标左移一位",
+                    e1.Tracks.Count == 4 && e1.CurIdx == 2 && e1.Tracks[2].Title == "T3",
+                    "n=" + e1.Tracks.Count + " cur=" + e1.CurIdx);
+
+                var e2 = NewLib(5, 2);
+                e2.RemoveAt(2);
+                Ok("RemoveAt 删的正是当前曲目 → CurIdx=-1",
+                    e2.Tracks.Count == 4 && e2.CurIdx == -1, "cur=" + e2.CurIdx);
+
+                var e3 = NewLib(5, 1);
+                e3.RemoveAt(3);
+                Ok("RemoveAt 删当前曲目之后 → 下标不变且仍指着同一首",
+                    e3.CurIdx == 1 && e3.Tracks[1].Title == "T1", "cur=" + e3.CurIdx);
+
+                var e4 = NewLib(5, 4);
+                e4.RemoveAt(4);
+                Ok("RemoveAt 删掉末尾的当前曲目 → 不越界",
+                    e4.CurIdx == -1 && e4.Tracks.Count == 4, "cur=" + e4.CurIdx);
+
+                var e5 = NewLib(3, -1);
+                e5.RemoveAt(0);
+                Ok("RemoveAt 未播任何曲目时删除", e5.CurIdx == -1 && e5.Tracks.Count == 2);
+
+                var e6 = NewLib(3, 1);
+                e6.RemoveAt(9);
+                e6.RemoveAt(-1);
+                Ok("RemoveAt 越界索引静默忽略", e6.Tracks.Count == 3 && e6.CurIdx == 1);
+
+                var e7 = NewLib(2, 0);
+                e7.RemoveAt(0);
+                e7.RemoveAt(0);
+                Ok("删除到空列表后 PickNext 返回 -1（不崩）",
+                    e7.Tracks.Count == 0 && e7.PickNext(1, false) == -1);
+            }
+
             Console.WriteLine();
             Console.WriteLine("=== " + _pass + " passed, " + _fail + " failed ===");
             return _fail == 0 ? 0 : 1;

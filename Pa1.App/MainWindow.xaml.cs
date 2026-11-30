@@ -1871,6 +1871,70 @@ namespace Pa1.App
             if (idx >= 0) PlayIndex(idx);
         }
 
+        /* ════════ 移出曲库（只动列表，不碰磁盘文件） ════════ */
+
+        void TrackList_SelectionChanged(object s, SelectionChangedEventArgs e)
+        {
+            if (BtnRemove != null) BtnRemove.IsEnabled = TrackList.SelectedItems.Count > 0;
+        }
+
+        void TrackList_KeyDown(object s, KeyEventArgs e)
+        {
+            if (e.Key != Key.Delete) return;
+            RemoveSelected_Click(s, null);
+            e.Handled = true;
+        }
+
+        /* 右键点在未选中的行上：先把它变成唯一选中。
+           DataGrid 默认不会因为右键点击改变选区，否则菜单会作用在别的行上——删错曲目。 */
+        void TrackList_PreviewMouseRightButtonDown(object s, MouseButtonEventArgs e)
+        {
+            var row = ItemsControl.ContainerFromElement(TrackList, e.OriginalSource as DependencyObject) as DataGridRow;
+            if (row == null || row.IsSelected) return;
+            TrackList.SelectedItems.Clear();
+            row.IsSelected = true;
+        }
+
+        void RemoveSelected_Click(object s, RoutedEventArgs e)
+        {
+            if (TrackList.SelectedItems.Count == 0) return;
+            RemoveTracks(TrackList.SelectedItems.Cast<TrackRow>().ToList());
+        }
+
+        /// <summary>把选中曲目移出曲库。
+        ///
+        /// _rows 与 _pl.Tracks 是同一索引空间的两份列表（PickNext 按索引推进），
+        /// 删一条必须两边同位置删，否则之后每次切歌都会落到别的曲目上。
+        /// 索引与 CurIdx 的联动交给 PlaylistEngine.RemoveAt（有回归测试），
+        /// _paths/_pathKeys 也要一并清掉，否则同一文件再也加不回来（被当成"已存在"）。
+        /// 按索引倒序删，避免前面的下标失效。</summary>
+        void RemoveTracks(List<TrackRow> victims)
+        {
+            if (victims == null || victims.Count == 0) return;
+
+            foreach (var r in victims.OrderByDescending(x => _rows.IndexOf(x)).ToList())
+            {
+                int i = _rows.IndexOf(r);
+                if (i < 0) continue;
+                string path = FindPath(r.Meta);          /* 先从登记表取路径，删完就取不到了 */
+                _rows.RemoveAt(i);
+                _pl.RemoveAt(i);
+                _paths.Remove(r.Meta);
+                string k = AddGuard.Key(path);
+                if (k.Length > 0) _pathKeys.Remove(k);
+            }
+
+            TrackList.SelectedItems.Clear();
+            RefreshNowPlaying();      /* CurIdx<0（当前曲目被移出）时内部不会改标题 */
+            UpdatePlStats();
+            SaveTracks();
+        }
+
+        void UpdatePlStats()
+        {
+            if (PlStats != null) PlStats.Text = _rows.Count + " TRACKS";
+        }
+
         /* 滚轮整行吸附：拖动走像素滚动（连续），滚轮手动换算成整行步进并吸附到
            行边界——用户要的组合行为（滚轮吸附/拖动连续）。每格 = WheelScrollLines 行。
            Windows 方向：Delta>0（向上滚）→ 偏移减小（看前面的内容）。 */
