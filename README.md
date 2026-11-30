@@ -12,7 +12,7 @@
 ![.NET Framework 4.8](https://img.shields.io/badge/.NET%20Framework-4.8-512BD4)
 ![NAudio 2.2.1](https://img.shields.io/badge/NAudio-2.2.1-0078D4)
 ![SkiaSharp](https://img.shields.io/badge/SkiaSharp-2.88-10B981)
-![Regression](https://img.shields.io/badge/regression-101%2F101-2EA44F)
+![Regression](https://img.shields.io/badge/regression-108%2F108-2EA44F)
 
 </div>
 
