@@ -1878,9 +1878,14 @@ namespace Pa1.App
             if (BtnRemove != null) BtnRemove.IsEnabled = TrackList.SelectedItems.Count > 0;
         }
 
-        void TrackList_KeyDown(object s, KeyEventArgs e)
+        /* 必须挂在隧道阶段（PreviewKeyDown）而不是 KeyDown：
+           DataGrid 的类处理器（OnKeyDown）自己认领 Delete 想删行，类处理器先于实例处理器执行，
+           挂 KeyDown 根本收不到（实测：窗口日志里有 [key] Delete，但删除没发生）。
+           隧道阶段从窗口往下走，先到 DataGrid 再到单元格，这里拦掉才是最早的时机。 */
+        void TrackList_PreviewKeyDown(object s, KeyEventArgs e)
         {
             if (e.Key != Key.Delete) return;
+            if (TrackList.SelectedItems.Count == 0) return;
             RemoveSelected_Click(s, null);
             e.Handled = true;
         }
