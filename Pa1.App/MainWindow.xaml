@@ -59,6 +59,14 @@
                  HorizontalAlignment="Left" VerticalAlignment="Center"/>
     </DataTemplate>
 
+    <!-- ══ 字数阶梯（100% DPI 下实测，见 Tools/TypeProbe）════
+         小字只有 10 / 11 / 12 三档，不是随手取的：
+           · ≤10px 时粗体竖笔画只有 ~1.2px，每个像素都停在半透明，整串字糊成一片灰，
+             顶边也就成了一条"被切了一刀"的硬边（实心像素占比仅 0.42）
+           · 11px 起笔画能吃满像素（0.53），字才真的黑、才有各自的顶端
+         所以：微标签（SIG/CLIP/LEVEL 等）10，常规标签与按钮 11，列表行 12。
+         别把它"归整"回 8.5/9/9.5/10.5——那些档位在这个 DPI 下与 10 或 11 同宽同高，
+         却让字更糊（半像素档在 100% 会被吸收成同一栅格）。 -->
     <!-- ══ 页签 ══ -->
     <Style x:Key="TabBtn" TargetType="Button">
       <!-- 去掉键盘焦点虚线框（截图里 ANALYZER 外面那圈点线） -->
@@ -68,11 +76,6 @@
       <Setter Property="BorderThickness" Value="0,0,0,2"/>
       <Setter Property="BorderBrush" Value="Transparent"/>
       <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
-      <!-- 字号 11 不是随手取的，别"归整"回 10：这套字体的 cap 高 = 0.73em，
-           10 DIP → 7.3px，大写顶边落在像素的 70% 处，整行顶部被涂成 70% 深色，
-           A/N/L/Y/Z/E/R 的平顶正好全在那一行上，连成一条"被切了一刀"的硬边；
-           11 DIP → 8.03px，顶边只在像素里占 3%，顶行几乎透明，字母才有各自的顶端。
-           100% / 150% / 200% 三档缩放分别是 3% / 4.5% / 6%，都落在好值上。 -->
       <Setter Property="FontSize" Value="11"/>
       <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="Padding" Value="16,10"/>
@@ -106,7 +109,7 @@
       <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
-      <Setter Property="FontSize" Value="10.5"/>
+      <Setter Property="FontSize" Value="11"/>
       <Setter Property="Padding" Value="14,9"/>
       <Setter Property="ContentTemplate" Value="{StaticResource SkiaCaption}"/>
       <Setter Property="Cursor" Value="Hand"/>
@@ -175,7 +178,7 @@
       <Setter Property="BorderThickness" Value="0"/>
       <Setter Property="Foreground" Value="{DynamicResource PhosBrush}"/>
       <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
-      <Setter Property="FontSize" Value="10.5"/>
+      <Setter Property="FontSize" Value="11"/>
       <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="Padding" Value="8,4"/>
       <Setter Property="ContentTemplate" Value="{StaticResource SkiaCaption}"/>
@@ -381,7 +384,7 @@
       <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
       <!-- 字号/内边距与 TxtBtn 对齐：10.5px 字 + 9,9 内边距 → 控件高度同为 34px，
            与左侧走带按钮齐平（原来 11px + 9,8 会高 1~2px，看着比按钮"肿"） -->
-      <Setter Property="FontSize" Value="10.5"/>
+      <Setter Property="FontSize" Value="11"/>
       <Setter Property="ItemTemplate" Value="{StaticResource SkiaCaption}"/>
       <!-- 选中项一律居中（模板里再靠左右不对称的边距做左偏，抵消右侧箭头的视觉重量）；
            设备 / 排序下拉原来单独设成 Left，跟其他几个不一致，这里统一 -->
@@ -406,7 +409,7 @@
                                           HorizontalAlignment="{Binding HorizontalContentAlignment, RelativeSource={RelativeSource AncestorType=ComboBox}}"
                                           VerticalAlignment="Center"/>
                         <TextBlock Grid.Column="1" Text="▾" Foreground="{DynamicResource MutedBrush}"
-                                        FontSize="10" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                        FontSize="11" VerticalAlignment="Center" Margin="8,0,0,0"/>
                       </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -575,7 +578,7 @@
                 <TextBlock Text="dB" FontFamily="/GSharpMinor;component/Assets/Fonts/#Roboto Mono" FontSize="14" FontWeight="Bold" VerticalAlignment="Center"
                            Margin="3,0,0,0" Foreground="{DynamicResource PhosBrush}"
                            TextOptions.TextRenderingMode="Grayscale"/>
-                <TextBlock x:Name="VolDbCaret" Text="▾" FontSize="10.5" VerticalAlignment="Center"
+                <TextBlock x:Name="VolDbCaret" Text="▾" FontSize="11" VerticalAlignment="Center"
                            Foreground="{DynamicResource PhosBrush}" Margin="5,0,0,0"/>
               </StackPanel>
             </Border>
@@ -592,13 +595,13 @@
                     PreviewMouseLeftButtonUp="VolPanel_PreviewMouseUp"
                     PreviewKeyDown="VolPanel_PreviewKeyDown">
               <StackPanel>
-                <TextBlock Text="VOLUME" FontSize="9" FontWeight="Bold"
+                <TextBlock Text="VOLUME" FontSize="10" FontWeight="Bold"
                            Foreground="{DynamicResource MutedBrush}"/>
                 <Slider x:Name="VolPopSlider" Width="168" Minimum="0" Maximum="100" Value="80"
                         Style="{StaticResource VolSlider}" Margin="0,8,0,0"
                         IsMoveToPointEnabled="True" LargeChange="10" SmallChange="2"
                         ValueChanged="VolPopSlider_ValueChanged"/>
-                <TextBlock x:Name="VolPopValue" Text="80%" FontSize="10" Margin="0,6,0,0" TextAlignment="Right"
+                <TextBlock x:Name="VolPopValue" Text="80%" FontSize="11" Margin="0,6,0,0" TextAlignment="Right"
                            Foreground="{DynamicResource PhosDimBrush}"/>
               </StackPanel>
             </Border>
@@ -609,14 +612,14 @@
                 <DropShadowEffect x:Name="GlowSig" BlurRadius="10" ShadowDepth="0" Opacity="0" Color="#3dff85"/>
               </Ellipse.Effect>
             </Ellipse>
-            <TextBlock Text="SIG" FontSize="9" Foreground="{DynamicResource MutedBrush}"
+            <TextBlock Text="SIG" FontSize="10" Foreground="{DynamicResource MutedBrush}"
                             VerticalAlignment="Center" FontWeight="Bold"/>
             <Ellipse x:Name="LedClip" Width="9" Height="9" Fill="{DynamicResource TrackBgBrush}" Margin="16,0,7,0">
               <Ellipse.Effect>
                 <DropShadowEffect x:Name="GlowClip" BlurRadius="10" ShadowDepth="0" Opacity="0" Color="#ffb340"/>
               </Ellipse.Effect>
             </Ellipse>
-            <TextBlock Text="CLIP" FontSize="9" Foreground="{DynamicResource MutedBrush}"
+            <TextBlock Text="CLIP" FontSize="10" Foreground="{DynamicResource MutedBrush}"
                             VerticalAlignment="Center" FontWeight="Bold"/>
           </StackPanel>
           <Button x:Name="TabAnalyzer" Content="ANALYZER" Click="Tab_Click" Style="{StaticResource TabBtn}"/>
@@ -638,9 +641,9 @@
       <!-- 顶部导入操作区：独立成行，窗口变窄时不再与走带按钮互相挤压。 -->
       <DockPanel Grid.Row="0" Margin="0,0,0,12" LastChildFill="False">
         <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
-          <TextBlock x:Name="LblSpectrum" Text="SPECTRUM / INPUT" FontSize="9.5" FontWeight="Bold"
+          <TextBlock x:Name="LblSpectrum" Text="SPECTRUM / INPUT" FontSize="11" FontWeight="Bold"
                           Foreground="{DynamicResource PhosDimBrush}"/>
-          <TextBlock Text="DRAG AUDIO ANYWHERE TO IMPORT" FontSize="8.5"
+          <TextBlock Text="DRAG AUDIO ANYWHERE TO IMPORT" FontSize="10"
                           Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0"/>
         </StackPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
@@ -676,7 +679,7 @@
           <!-- 设备被拔出的提示条：浮在频谱上方居中（避开右侧 dB 刻度），插回/继续播放后消失 -->
           <Border x:Name="DevLostBanner" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Top"
                   Margin="0,10,0,0" CornerRadius="3" Background="{DynamicResource AmberBrush}" Padding="10,6">
-            <TextBlock x:Name="DevLostText" Text="设备已拔出 · 已暂停" FontSize="10" FontWeight="Bold"
+            <TextBlock x:Name="DevLostText" Text="设备已拔出 · 已暂停" FontSize="11" FontWeight="Bold"
                        Foreground="{DynamicResource BgBrush}"/>
           </Border>
         </Grid>
@@ -714,7 +717,7 @@
                   </Canvas>
                 </Grid>
                 <TextBlock x:Name="NpSub" Text="G# minor · AWAITING SIGNAL"
-                                FontSize="9.5" Foreground="{DynamicResource PhosDimBrush}" Margin="0,6,0,0"/>
+                                FontSize="11" Foreground="{DynamicResource PhosDimBrush}" Margin="0,6,0,0"/>
               </StackPanel>
               <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
                 <TextBlock x:Name="TimeNow" Text="0:00" FontSize="13"
@@ -782,7 +785,7 @@
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
               </Grid.ColumnDefinitions>
-              <TextBlock Text="LEVEL" FontSize="9" Foreground="{DynamicResource MutedBrush}"
+              <TextBlock Text="LEVEL" FontSize="10" Foreground="{DynamicResource MutedBrush}"
                               FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,10,0"/>
               <Grid x:Name="MeterTrack" Grid.Column="1" Height="8" Background="{DynamicResource TrackBgBrush}"
                     VerticalAlignment="Center">
@@ -792,7 +795,7 @@
             </Grid>
 
             <!-- 输出读数：右对齐 -->
-            <TextBlock x:Name="ChainReadout" Grid.Column="2" Text="OUT · SHARED · —" FontSize="9.5"
+            <TextBlock x:Name="ChainReadout" Grid.Column="2" Text="OUT · SHARED · —" FontSize="11"
                             Foreground="{DynamicResource PhosDimBrush}" VerticalAlignment="Center"
                             HorizontalAlignment="Right" TextAlignment="Right"
                             TextTrimming="CharacterEllipsis"/>
@@ -821,7 +824,7 @@
             <ColumnDefinition Width="Auto"/>
           </Grid.ColumnDefinitions>
           <StackPanel Grid.Column="0">
-            <TextBlock Text="NOW PLAYING" FontSize="8.5" Foreground="{DynamicResource MutedBrush}"
+            <TextBlock Text="NOW PLAYING" FontSize="10" Foreground="{DynamicResource MutedBrush}"
                             FontWeight="Bold"/>
             <!-- 曲名：放得下就静止，放不下则由 UpdateNpMarquee 匀速轮播（ClipToBounds 裁掉溢出）。
                  轮播用「原文 + 副本」首尾相接：行程只取决于文本宽度（= 文本宽 + 词间距），
@@ -860,10 +863,10 @@
         </Grid.RowDefinitions>
 
         <DockPanel Grid.Row="0" Margin="0,0,0,10">
-          <TextBlock Text="TRACK MANAGER" FontSize="10.5"
+          <TextBlock Text="TRACK MANAGER" FontSize="11"
                           Foreground="{DynamicResource PhosDimBrush}" DockPanel.Dock="Left" VerticalAlignment="Center" FontWeight="Bold"/>
           <TextBlock x:Name="PlStats" Text="0 TRACKS"
-                          FontSize="9.5" Foreground="{DynamicResource PhosDimBrush}" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="14,0,0,0"/>
+                          FontSize="11" Foreground="{DynamicResource PhosDimBrush}" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="14,0,0,0"/>
           <!-- 移出曲库：右键菜单与 Del 键之外的显式入口（否则功能藏起来等于没有） -->
           <Button x:Name="BtnRemove" Content="− 移出曲库" Click="RemoveSelected_Click" Style="{StaticResource TxtBtn}"
                   DockPanel.Dock="Right" Margin="12,0,0,0" IsEnabled="False" ToolTip="把选中的曲目移出曲库（不删除磁盘文件）"/>
@@ -891,7 +894,7 @@
                     ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Auto"
                     VirtualizingPanel.ScrollUnit="Pixel"
                     GridLinesVisibility="None"
-                    FontFamily="{StaticResource UiFont}" FontSize="11.5" RowHeight="36" BorderThickness="0">
+                    FontFamily="{StaticResource UiFont}" FontSize="12" RowHeight="36" BorderThickness="0">
             <DataGrid.ContextMenu>
               <!-- 只把曲目移出曲库，不碰磁盘文件：删文件是不可逆操作，不该混在右键菜单里 -->
               <ContextMenu>
@@ -961,7 +964,7 @@
                 <Setter Property="BorderThickness" Value="0,0,0,1"/>
                 <Setter Property="Padding" Value="10,10"/>
                 <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
-                <Setter Property="FontSize" Value="9.5"/>
+                <Setter Property="FontSize" Value="11"/>
                 <Setter Property="FontWeight" Value="Bold"/>
                 <Setter Property="ContentTemplate" Value="{StaticResource SkiaCaption}"/>
               </Style>
@@ -1025,7 +1028,7 @@
     <DockPanel Grid.Row="2" Margin="26,6,26,14">
       <Border DockPanel.Dock="Top" Height="1" Background="{DynamicResource LineBrush}" Margin="0,0,0,10"/>
       <TextBlock Text="G# minor · NATIVE BUILD · NAudio WASAPI · T THEME · R RANGE · D DSD · N NORM · 1/2 PAGES · SPACE PLAY · F HOLD"
-                     FontSize="9" Foreground="{DynamicResource MutedBrush}" Opacity="0.75"/>
+                     FontSize="10" Foreground="{DynamicResource MutedBrush}" Opacity="0.75"/>
     </DockPanel>
   </Grid>
   </local:SquircleBorder>
