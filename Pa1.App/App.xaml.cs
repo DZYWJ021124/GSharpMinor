@@ -24,6 +24,12 @@ namespace Pa1.App
             DataDirs.MigrateLegacy();
             /* 必须先于任何 Skia 类型加载：单文件模式下从内嵌资源抽出 libSkiaSharp */
             NativeSkia.EnsureLoaded();
+            /* 界面字体同理：内嵌 deflate → 解压到 %LOCALAPPDATA%，再按 file:// 基址挂载。
+               必须赶在 StartupUri 的窗口解析之前写进 Resources——MainWindow 用的是
+               {StaticResource UiFont}，键不存在会直接抛 XamlParseException，窗口起不来。
+               解压失败就写系统字体兜底，宁可字形不对也不能白屏。 */
+            var uiFont = UiFonts.Family;
+            Resources["UiFont"] = (object)uiFont ?? new System.Windows.Media.FontFamily("Microsoft YaHei UI");
             base.OnStartup(e);
             try { timeBeginPeriod(1); } catch { }
             DispatcherUnhandledException += OnDispatcherUnhandled;

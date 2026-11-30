@@ -3,12 +3,12 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              StartupUri="MainWindow.xaml">
   <Application.Resources>
-    <!-- 界面字体：Noto Sans SC（SIL OFL 1.1，可内嵌分发）。
-         Regular 400 / Bold 700 两档打进包内并子集到界面所需的字符范围；
-         拉丁与中文同族，字重观感一致，不再依赖系统 CJK 回退。
-         中日韩（假名/扩展A/韩文音节）都已覆盖；再罕见的字符才回退系统字体。
-         许可见 Assets/Fonts/NOTICE-NotoSansSC.txt 与 OFL.txt。
-         放在 Application 级：Window 自身的 FontFamily 属性在解析时就要能取到。 -->
-    <FontFamily x:Key="UiFont">/GSharpMinor;component/Assets/Fonts/#Noto Sans SC, /GSharpMinor;component/Assets/Fonts/#Nanum Gothic</FontFamily>
+    <!-- 界面字体（Noto Sans SC + Nanum Gothic）不在这里静态声明：
+         四份 TTF 合计 23.6MB，改为构建期 deflate 内嵌（_PackUiFonts），
+         必须等 App.OnStartup 把它们解压成真实文件，才能按 file:// 基址构造 FontFamily
+         写进 Resources["UiFont"]（见 UiFonts.cs / App.xaml.cs）。
+         MainWindow 仍写 {StaticResource UiFont}：StaticResource 是在窗口解析那一刻查找的，
+         只要 OnStartup 先于窗口创建完成赋值即可；解压失败会写入系统字体兜底，保证键一定存在。
+         字体许可见 Assets/Fonts/NOTICE-NotoSansSC.txt 与 OFL-NanumGothic.txt。 -->
   </Application.Resources>
 </Application>

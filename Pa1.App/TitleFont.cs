@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.IO.Compression;
 using System.Windows.Media;
 
 namespace Pa1.App
@@ -61,60 +60,8 @@ namespace Pa1.App
 
         static string Extract()
         {
-            var asm = typeof(TitleFont).Assembly;
-            using (var s = asm.GetManifestResourceStream(ResName))
-            {
-                if (s == null) return null;          /* 老构建或资源被裁掉 → 不阻断启动 */
-
-                string dir = DataDirs.Local;
-                Directory.CreateDirectory(dir);
-                string dst = Path.Combine(dir, "Pa1SerifSC.ttf");
-                string stamp = dst + ".stamp";
-                string want = s.Length + "|" + asm.GetName().Version;
-
-                long have = File.Exists(dst) ? new FileInfo(dst).Length : -1;
-                if (have > 0 && ReadStamp(stamp) == want + "|" + have) return dst;
-
-                string tmp = dst + "." + Guid.NewGuid().ToString("N").Substring(0, 8) + ".tmp";
-                using (var fs = File.Create(tmp))
-                using (var zip = new DeflateStream(s, CompressionMode.Decompress))
-                {
-                    zip.CopyTo(fs);
-                }
-                long len = new FileInfo(tmp).Length;
-
-                try
-                {
-                    /* 运行中的实例会持有同名字体文件（WPF 内存映射），删不掉 */
-                    if (File.Exists(dst)) File.Delete(dst);
-                    File.Move(tmp, dst);
-                }
-                catch (IOException)
-                {
-                    return Unique(dir, tmp);
-                }
-                catch (UnauthorizedAccessException)
-                {
-                    return Unique(dir, tmp);
-                }
-
-                try { File.WriteAllText(stamp, want + "|" + len); } catch { }
-                return dst;
-            }
-        }
-
-        static string Unique(string dir, string tmp)
-        {
-            string p = Path.Combine(dir, "Pa1SerifSC-" +
-                Guid.NewGuid().ToString("N").Substring(0, 8) + ".ttf");
-            File.Move(tmp, p);
-            return p;
-        }
-
-        static string ReadStamp(string path)
-        {
-            try { return File.Exists(path) ? File.ReadAllText(path).Trim() : null; }
-            catch { return null; }
+            /* 解压/缓存戳逻辑已抽到 FontPack：界面字体（4 份）与曲名字体共用同一套 */
+            return FontPack.Extract(ResName, "Pa1SerifSC.ttf");
         }
     }
 }

@@ -49,26 +49,31 @@
   </ItemGroup>
 
   <!-- 界面字体 Noto Sans SC（SIL OFL 1.1，允许内嵌分发）：
-       由系统 Noto Sans SC VF 实例化出 400/700 两档静态面，子集覆盖 拉丁/符号/假名/扩展A/基本区/兼容区，并集到界面实际需要的
-       字符范围（拉丁 + CJK 基本区 + 标点/符号，去掉假名与韩文音节），两档共约 14MB。
-       频谱区文字由 Skia 自绘，不经过这里。 -->
+       由系统 Noto Sans SC VF 实例化出 400/700 两档静态面，29,599 字形
+       （拉丁/符号/假名/扩展A/基本区/兼容区），两档共 19.6MB。
+       韩文另用 Nanum Gothic 两档（4.0MB）兜底——Noto Sans SC 完全不含谚文。
+       频谱区文字由 Skia 自绘，不经过这里。
+
+       这 4 份 TTF 合计 23.6MB，**不能当 Resource**：WPF 的 Resource 不压缩，
+       原样进包会把 exe 从 20MB 顶到 43MB（实测过）。走构建期 Deflate（_PackUiFonts）
+       + 运行时解压（FontPack/UiFonts），压完约 10MB。
+       许可与版权声明文件体积可以忽略，仍按 Resource 内嵌。 -->
   <ItemGroup>
-    <Resource Include="Assets\Fonts\NotoSansSC-Regular.ttf" />
-    <Resource Include="Assets\Fonts\NotoSansSC-Bold.ttf" />
+    <UiFontSrc Include="Assets\Fonts\NotoSansSC-Regular.ttf" />
+    <UiFontSrc Include="Assets\Fonts\NotoSansSC-Bold.ttf" />
+    <UiFontSrc Include="Assets\Fonts\NanumGothic-Regular.ttf" />
+    <UiFontSrc Include="Assets\Fonts\NanumGothic-Bold.ttf" />
     <Resource Include="Assets\Fonts\NOTICE-NotoSansSC.txt" />
-    <!-- 等宽数字：顶部音量读数 + 频谱刻度共用（Roboto Mono, SIL OFL 1.1，子集后各 ~15KB） -->
-    <Resource Include="Assets\Fonts\NanumGothic-Regular.ttf" />
-    <Resource Include="Assets\Fonts\NanumGothic-Bold.ttf" />
     <Resource Include="Assets\Fonts\OFL-NanumGothic.txt" />
+    <!-- 等宽数字：顶部音量读数 + 频谱刻度共用（Roboto Mono, SIL OFL 1.1，子集后各 ~15KB） -->
     <Resource Include="Assets\Fonts\RobotoMono-Regular.ttf" />
     <Resource Include="Assets\Fonts\RobotoMono-Bold.ttf" />
     <Resource Include="Assets\Fonts\OFL-RobotoMono.txt" />
   </ItemGroup>
 
-  <!-- 阅读面字体 Pa1 Serif SC：由 scripts/make_font.py 生成（wght 700 静态实例，
-       拉丁 + 假名 + 汉字基本区/扩展A + 韩文音节，约 2.5 万字形、22MB 未压缩）。
-       这么大的字库不能当 Resource 内嵌——WPF 的 Resource 不压缩，exe 会涨到 32MB。
-       改为构建期 Deflate（_PackTitleFont）+ 运行时解压（TitleFont.cs），
+  <!-- 阅读面字体 Pa1 Serif SC：由 scripts/make_font.py 生成（wght 800 静态实例，
+       拉丁 + 假名 + 汉字基本区/扩展A + 韩文音节，42,616 字形、22.3MB 未压缩）。
+       同样不能当 Resource：改为构建期 Deflate（_PackTitleFont）+ 运行时解压（FontPack）。
        与 SkiaSharp 原生库同一套机制。 -->
   <ItemGroup>
     <TitleFontSrc Include="Assets\Fonts\Pa1SerifSC.ttf" />
@@ -128,6 +133,30 @@
     <ItemGroup>
       <EmbeddedResource Include="$(IntermediateOutputPath)fonts\Pa1SerifSC.ttf.deflate"
                         LogicalName="Pa1.App.fonts.Pa1SerifSC.ttf.deflate" />
+    </ItemGroup>
+  </Target>
+
+  <!-- 界面字体：同上。4 份逐个写死而不用 %() 批处理——LogicalName 必须与 UiFonts.cs 里的
+       资源名字符串逐字对应，批处理里拼字符串只要有一处错位就会变成"字体静默回退系统字体"
+       这种极难排查的故障。 -->
+  <Target Name="_PackUiFonts" BeforeTargets="AssignTargetPaths">
+    <DeflateFile Input="$(MSBuildProjectDirectory)\Assets\Fonts\NotoSansSC-Regular.ttf"
+                 Output="$(IntermediateOutputPath)uifonts\NotoSansSC-Regular.ttf.deflate" />
+    <DeflateFile Input="$(MSBuildProjectDirectory)\Assets\Fonts\NotoSansSC-Bold.ttf"
+                 Output="$(IntermediateOutputPath)uifonts\NotoSansSC-Bold.ttf.deflate" />
+    <DeflateFile Input="$(MSBuildProjectDirectory)\Assets\Fonts\NanumGothic-Regular.ttf"
+                 Output="$(IntermediateOutputPath)uifonts\NanumGothic-Regular.ttf.deflate" />
+    <DeflateFile Input="$(MSBuildProjectDirectory)\Assets\Fonts\NanumGothic-Bold.ttf"
+                 Output="$(IntermediateOutputPath)uifonts\NanumGothic-Bold.ttf.deflate" />
+    <ItemGroup>
+      <EmbeddedResource Include="$(IntermediateOutputPath)uifonts\NotoSansSC-Regular.ttf.deflate"
+                        LogicalName="Pa1.App.fonts.NotoSansSC-Regular.ttf.deflate" />
+      <EmbeddedResource Include="$(IntermediateOutputPath)uifonts\NotoSansSC-Bold.ttf.deflate"
+                        LogicalName="Pa1.App.fonts.NotoSansSC-Bold.ttf.deflate" />
+      <EmbeddedResource Include="$(IntermediateOutputPath)uifonts\NanumGothic-Regular.ttf.deflate"
+                        LogicalName="Pa1.App.fonts.NanumGothic-Regular.ttf.deflate" />
+      <EmbeddedResource Include="$(IntermediateOutputPath)uifonts\NanumGothic-Bold.ttf.deflate"
+                        LogicalName="Pa1.App.fonts.NanumGothic-Bold.ttf.deflate" />
     </ItemGroup>
   </Target>
 
