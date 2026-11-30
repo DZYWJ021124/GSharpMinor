@@ -68,7 +68,12 @@
       <Setter Property="BorderThickness" Value="0,0,0,2"/>
       <Setter Property="BorderBrush" Value="Transparent"/>
       <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
-      <Setter Property="FontSize" Value="10"/>
+      <!-- 字号 11 不是随手取的，别"归整"回 10：这套字体的 cap 高 = 0.73em，
+           10 DIP → 7.3px，大写顶边落在像素的 70% 处，整行顶部被涂成 70% 深色，
+           A/N/L/Y/Z/E/R 的平顶正好全在那一行上，连成一条"被切了一刀"的硬边；
+           11 DIP → 8.03px，顶边只在像素里占 3%，顶行几乎透明，字母才有各自的顶端。
+           100% / 150% / 200% 三档缩放分别是 3% / 4.5% / 6%，都落在好值上。 -->
+      <Setter Property="FontSize" Value="11"/>
       <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="Padding" Value="16,10"/>
       <Setter Property="ContentTemplate" Value="{StaticResource SkiaCaption}"/>

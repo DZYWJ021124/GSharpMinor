@@ -76,8 +76,6 @@ namespace Pa1.App
             /* 曲名字体：SkiaTitle 在首次渲染时按需解压/加载 TTF（失败则回退 WPF 文本）；
                不再在这里给 TextBlock 换 FontFamily——曲名已改用 Skia 自绘。 */
 
-
-
             /* 透明无边框窗口的最大化需要约束到工作区（否则盖住任务栏）；
                并禁用 Win11 DWM 自动圆角——否则组合器的圆弧裁剪会盖掉 squircle 连续曲率角 */
             SourceInitialized += (ss, ee) =>
