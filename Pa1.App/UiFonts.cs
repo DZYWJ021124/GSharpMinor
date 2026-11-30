@@ -24,6 +24,13 @@ namespace Pa1.App
 
         static bool _tried;
         static FontFamily _family;
+        static string _boldPath;
+
+        /// <summary>Noto Sans SC Bold 的实体路径，供 Skia 小字渲染使用（SKTypeface 只认文件）。</summary>
+        internal static string BoldFilePath
+        {
+            get { return Family != null ? _boldPath : null; }
+        }
 
         /// <summary>已挂载的界面字体；任一步失败返回 null（调用方回退系统字体）。</summary>
         public static FontFamily Family
@@ -55,7 +62,11 @@ namespace Pa1.App
             foreach (var tf in ff.GetTypefaces())
             {
                 GlyphTypeface gt;
-                if (tf.TryGetGlyphTypeface(out gt)) return ff;
+                if (tf.TryGetGlyphTypeface(out gt))
+                {
+                    _boldPath = p1;
+                    return ff;
+                }
             }
             return null;
         }

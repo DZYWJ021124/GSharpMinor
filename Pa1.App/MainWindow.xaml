@@ -612,15 +612,18 @@
                 <DropShadowEffect x:Name="GlowSig" BlurRadius="10" ShadowDepth="0" Opacity="0" Color="#3dff85"/>
               </Ellipse.Effect>
             </Ellipse>
-            <TextBlock Text="SIG" FontSize="10" Foreground="{DynamicResource MutedBrush}"
-                            VerticalAlignment="Center" FontWeight="Bold"/>
+            <!-- 1080p 下不再让这两个微标签走 WPF ClearType：S/G/C 的曲线会出现橙蓝彩边。
+                 复用曲名的 Skia 位图路径，但改用界面字体 Bold + 小字 hinting；
+                 LcdRenderText=false，因此只有覆盖率灰阶，没有次像素着色。 -->
+            <local:SkiaTitle Text="SIG" FontSize="10" UseUiBoldFont="True"
+                             Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
             <Ellipse x:Name="LedClip" Width="9" Height="9" Fill="{DynamicResource TrackBgBrush}" Margin="16,0,7,0">
               <Ellipse.Effect>
                 <DropShadowEffect x:Name="GlowClip" BlurRadius="10" ShadowDepth="0" Opacity="0" Color="#ffb340"/>
               </Ellipse.Effect>
             </Ellipse>
-            <TextBlock Text="CLIP" FontSize="10" Foreground="{DynamicResource MutedBrush}"
-                            VerticalAlignment="Center" FontWeight="Bold"/>
+            <local:SkiaTitle Text="CLIP" FontSize="10" UseUiBoldFont="True"
+                             Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
           </StackPanel>
           <Button x:Name="TabAnalyzer" Content="ANALYZER" Click="Tab_Click" Style="{StaticResource TabBtn}"/>
           <Button x:Name="TabLibrary" Content="LIBRARY" Click="Tab_Click" Style="{StaticResource TabBtn}"/>

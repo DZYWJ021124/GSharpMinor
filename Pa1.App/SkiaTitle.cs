@@ -8,7 +8,8 @@ using SkiaSharp;
 
 namespace Pa1.App
 {
-    /// <summary>曲名文本：用 SkiaSharp 按设备像素直接栅格化，再以 1:1 物理像素贴回 WPF。
+    /// <summary>Skia 文本：按设备像素直接栅格化，再以 1:1 物理像素贴回 WPF。
+    /// 默认渲染曲名；UseUiBoldFont=true 时用于 SIG/CLIP 这类静态界面小字。
     ///
     /// 为什么不用 WPF TextBlock：WPF 的 Ideal + 灰度 AA 在 34px（17 DIP @200%）下，
     /// S/C 这类全曲线字形会呈明显的 1px 台阶（用户反馈的"颗粒感"）；
@@ -29,6 +30,11 @@ namespace Pa1.App
             new FrameworkPropertyMetadata(17.0,
                 FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender, OnVisualChanged));
 
+        public static readonly DependencyProperty UseUiBoldFontProperty = DependencyProperty.Register(
+            "UseUiBoldFont", typeof(bool), typeof(SkiaTitle),
+            new FrameworkPropertyMetadata(false,
+                FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender, OnVisualChanged));
+
         public static readonly DependencyProperty ForegroundProperty = DependencyProperty.Register(
             "Foreground", typeof(Brush), typeof(SkiaTitle),
             new FrameworkPropertyMetadata(Brushes.Black,
@@ -46,6 +52,13 @@ namespace Pa1.App
             set { SetValue(FontSizeProperty, value); }
         }
 
+        /// <summary>静态界面小字改用 Noto Sans SC Bold；默认 false，曲名仍使用 Pa1 Serif SC。</summary>
+        public bool UseUiBoldFont
+        {
+            get { return (bool)GetValue(UseUiBoldFontProperty); }
+            set { SetValue(UseUiBoldFontProperty, value); }
+        }
+
         public Brush Foreground
         {
             get { return (Brush)GetValue(ForegroundProperty); }
@@ -56,6 +69,8 @@ namespace Pa1.App
 
         static SKTypeface _typeface;
         static string _typefacePath;
+        static SKTypeface _uiBoldTypeface;
+        static string _uiBoldTypefacePath;
 
         BitmapSource _bitmap;
         Size _dipSize;
@@ -106,24 +121,42 @@ namespace Pa1.App
                 DrawFallback(dc, Text ?? "", FontSize);
         }
 
+        static SKTypeface LoadTypeface(string path, ref SKTypeface cached, ref string cachedPath)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(path)) return null;
+                if (cached == null || cachedPath != path)
+                {
+                    if (cached != null) { cached.Dispose(); cached = null; }
+                    cached = SKTypeface.FromFile(path);
+                    cachedPath = cached != null ? path : null;
+                }
+                return cached;
+            }
+            catch { return null; }
+        }
+
         static SKTypeface Typeface
+        {
+            get { return LoadTypeface(TitleFont.FilePath, ref _typeface, ref _typefacePath); }
+        }
+
+        SKTypeface CurrentTypeface
         {
             get
             {
-                try
-                {
-                    string path = TitleFont.FilePath;
-                    if (string.IsNullOrEmpty(path)) return null;
-                    if (_typeface == null || _typefacePath != path)
-                    {
-                        if (_typeface != null) { _typeface.Dispose(); _typeface = null; }
-                        _typeface = SKTypeface.FromFile(path);
-                        _typefacePath = _typeface != null ? path : null;
-                    }
-                    return _typeface;
-                }
-                catch { return null; }
+                return UseUiBoldFont
+                    ? LoadTypeface(UiFonts.BoldFilePath, ref _uiBoldTypeface, ref _uiBoldTypefacePath)
+                    : Typeface;
             }
+        }
+
+        /* 小字保留适量 hinting，让 10px 的竖笔画能落到像素上；只关掉 LCD 次像素着色。
+           曲名仍用 NoHinting，避免大字的曲线被栅格吸附。 */
+        SKPaintHinting Hinting
+        {
+            get { return UseUiBoldFont ? SKPaintHinting.Normal : SKPaintHinting.NoHinting; }
         }
 
         double Scale
@@ -159,13 +192,13 @@ namespace Pa1.App
             double size = FontSize > 0 ? FontSize : 17.0;
             Color color = ColorOf(Foreground);
             string sig = text + "|" + size.ToString("R", CultureInfo.InvariantCulture) + "|" +
-                         color.ToString() + "|" + scale.ToString("R", CultureInfo.InvariantCulture);
+                         color.ToString() + "|" + scale.ToString("R", CultureInfo.InvariantCulture) + "|" + UseUiBoldFont;
             if (!_dirty && _bitmap != null && sig == _signature) return;
             _dirty = false;
             _signature = sig;
             _bitmap = null;
 
-            SKTypeface tf = Typeface;
+            SKTypeface tf = CurrentTypeface;
             if (tf == null || text.Length == 0)
             {
                 _dipSize = MeasureFallback(text, size);
@@ -183,7 +216,7 @@ namespace Pa1.App
                     measurePaint.IsAntialias = true;
                     measurePaint.SubpixelText = true;
                     measurePaint.LcdRenderText = false;
-                    measurePaint.HintingLevel = SKPaintHinting.NoHinting;
+                    measurePaint.HintingLevel = Hinting;
                     path = measurePaint.GetTextPath(text, 0, 0);
                     fm = measurePaint.FontMetrics;
                 }
@@ -223,7 +256,7 @@ namespace Pa1.App
                     paint.IsAntialias = true;
                     paint.SubpixelText = true;
                     paint.LcdRenderText = false;
-                    paint.HintingLevel = SKPaintHinting.NoHinting;
+                    paint.HintingLevel = Hinting;
                     paint.Color = new SKColor(color.R, color.G, color.B, color.A);
 
                     canvas.Clear(SKColors.Transparent);
